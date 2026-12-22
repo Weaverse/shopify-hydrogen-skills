@@ -67,6 +67,9 @@ then use the [Codex, Cursor, or other client configuration](https://docs.weavers
 Keep the key private and out of version control. Revoke it under **API Keys**;
 **Connected AI apps** manages hosted sign-in connections, not API keys.
 
+Claude, ChatGPT and Shopify Shell need no key: they sign in to the hosted server.
+Follow the [hosted connector steps](https://docs.weaverse.io/developer-tools/weaverse-mcp#hosted-connector-for-claude-and-chatgpt).
+
 If `npx skills add` works, skip to [Step 4](#step-4--confirm-installation) to
 confirm the skills.
 
