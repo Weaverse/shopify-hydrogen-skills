@@ -56,6 +56,9 @@ in [Dashboard → Account → API Keys](https://studio.weaverse.io/dashboard/acc
 then follow the [per-agent connection steps](https://docs.weaverse.io/developer-tools/weaverse-mcp#client-configuration).
 Keep keys private and out of version control.
 
+Claude, ChatGPT and Shopify Shell need no key: they sign in to the hosted server.
+Follow the [hosted connector steps](https://docs.weaverse.io/developer-tools/weaverse-mcp#hosted-connector-for-claude-and-chatgpt).
+
 Review or disconnect hosted access in
 [Dashboard → Account → Connected AI apps](https://studio.weaverse.io/dashboard/account).
 Revoke local-server API keys under **API Keys** on the same page.
