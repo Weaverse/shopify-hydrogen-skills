@@ -24,8 +24,8 @@ registers the hosted `weaverse` MCP server at `https://mcp.weaverse.io/mcp`.
 No Content API key is needed.
 
 Start a new Claude Code session, open `/mcp`, and authenticate the Weaverse
-server. Sign in with your Shopify store and review the requested access; leave
-optional permissions unchecked for read-only use. Ask the agent to call
+server. Sign in with your Shopify store and review the requested access; uncheck
+the optional permissions for read-only use. Ask the agent to call
 `list_projects` to check which store it can see. Plugin skills use names such as
 `/weaverse:setup-weaverse-project`.
 
@@ -50,9 +50,16 @@ npx skills add Weaverse/shopify-hydrogen-skills
 
 Select your agent and installation scope when prompted. Powered by [skills.sh](https://skills.sh).
 
-For store access, Codex, Cursor, and other MCP clients use the local
-`npx -y @weaverse/mcp` server with `WEAVERSE_API_KEY`. Create a Content API key
-in [Dashboard → Account → API Keys](https://studio.weaverse.io/dashboard/account),
+For store access in Codex, add the hosted server and sign in with your Shopify
+store. No Content API key is needed:
+
+```bash
+codex mcp add weaverse --url https://mcp.weaverse.io/mcp
+```
+
+Cursor and other MCP clients use the local `npx -y @weaverse/mcp` server with
+`WEAVERSE_API_KEY`. Create a Content API key in
+[Dashboard → Account → API Keys](https://studio.weaverse.io/dashboard/account),
 then follow the [per-agent connection steps](https://docs.weaverse.io/developer-tools/weaverse-mcp#client-configuration).
 Keep keys private and out of version control.
 
