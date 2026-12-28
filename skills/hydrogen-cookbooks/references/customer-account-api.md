@@ -25,9 +25,9 @@ Pilot's account pages (`/account`, orders, addresses, profile) run on Shopify's 
 3. Register the URLs in **Hydrogen > Storefront > Customer Account API settings**. The dev server registers them through Shopify CLI when it starts; if that fails it prints the values to set by hand:
    - **Callback URI(s)**: `https://local.tryhydrogen.dev:3456/account/authorize`
    - **JavaScript origin(s)**: `https://local.tryhydrogen.dev` (no port)
-   - **Logout URI(s)**: the home page of every market you sign out from (`https://local.tryhydrogen.dev:3456`, `https://local.tryhydrogen.dev:3456/de-de`, ...)
+   - **Logout URI**: `https://local.tryhydrogen.dev:3456/account/signed-out`. Shopify only returns the shopper to a registered logout URI, so every sign-out lands there and Pilot redirects on to the home page of the market they signed out from
 
-   Production needs the same settings for the storefront's domain.
+   Production needs the same settings for the storefront's domain, including the `/account/signed-out` logout URI.
 
 The full walkthrough, including linking the store with Shopify CLI and troubleshooting, is in Pilot's [`.weaverse/docs/customer-account-local-dev.md`](https://github.com/Weaverse/pilot/blob/main/.weaverse/docs/customer-account-local-dev.md).
 
@@ -35,12 +35,12 @@ The full walkthrough, including linking the store with Shopify CLI and troublesh
 
 | Piece | File | What it does |
 |-------|------|--------------|
-| OAuth handlers | `app/.server/customer-account.ts` (`getCustomerAccountHandlers`), registered in `server.ts` | Hydrogen's `createCustomerAccountServerHandlers` answer the fixed, unprefixed `/account/login`, `/account/authorize`, `/account/refresh` and `/account/logout` before React Router runs. There are no route files for these paths. |
+| OAuth handlers | `app/.server/customer-account.ts` (`getCustomerAccountHandlers`), registered in `server.ts` | Hydrogen's `createCustomerAccountServerHandlers` answer the fixed, unprefixed `/account/login`, `/account/authorize`, `/account/refresh` and `/account/logout` before React Router runs; Pilot adds `/account/signed-out`. There are no route files for these paths. |
 | Token endpoint | same file | `GET /api/account/token` returns the access token to the header's account web component after hydration (`private, no-store`). |
 | Session | `app/.server/session.ts` | The customer's tokens live in Pilot's signed `session` cookie (`SESSION_SECRET`); `server.ts` commits it on every response. |
-| Loader client | `app/.server/customer-account.ts` (`createCustomerAccount`), exposed as `context.customerAccount` | `graphql()`, `isLoggedIn()`, `handleAuthStatus()`, `getAccessToken()`, `logout()`. |
-| URLs | `app/utils/customer-account.ts` | `customerAccountLoginPath(returnTo, locale)` and `customerAccountLogoutPath(locale)`: the market travels in `return_to` and `locale`. |
-| Cart | `app/.server/cart.ts` | Signed-in customers' carts carry their `customerAccessToken`, set with the market country on every buyer-identity sync. |
+| Loader client | `app/.server/customer-account.ts` (`createCustomerAccount`), exposed as `context.customerAccount` | `graphql()`, `isLoggedIn()`, `handleAuthStatus()`, `getAccessToken()`, `getCartCustomerAccessToken()`, `logout()`. |
+| URLs | `app/utils/customer-account.ts` | `customerAccountLoginPath(returnTo, locale)` carries the market in `return_to` and `locale`. Sign-out is a `<form method="post">` to `CUSTOMER_ACCOUNT_LOGOUT_PATH`; the market is remembered in the session. |
+| Cart | `app/.server/cart.ts` | `createCustomerCartHandlers(customerSession)` attaches the customer to the cart on sign-in and token refresh, and detaches them on sign-out. Every market sync of the cart passes the customer's token along. |
 
 Rules:
 
@@ -124,7 +124,7 @@ The account layout (`routes/account/layout.tsx`) loads the customer and answers 
 #### File: app/routes.ts
 
 ```diff
-@@ -70,6 +70,7 @@ export default [
+@@ -73,6 +73,7 @@ export default [
          layout("routes/account/layout.tsx", [
            index("routes/account/dashboard/index.tsx"),
            route("profile", "routes/account/profile.tsx"),

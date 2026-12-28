@@ -7,7 +7,7 @@ description: "Step-by-step implementation guides for building features in a Shop
 
 Concrete, step-by-step guides for building specific features in a Shopify Hydrogen storefront. Each cookbook is a self-contained recipe with code, file changes, and implementation notes.
 
-The cookbooks target **Hydrogen 2026.10** (`@shopify/hydrogen` as a request-handler library), React Router 7 and `@weaverse/hydrogen` 6, with [Pilot](https://github.com/Weaverse/pilot) as the reference implementation. They track Pilot's own copies in `.guides/cookbooks/`. For a project still on classic Hydrogen (2026.4 and earlier), migrate first with the hydrogen-upgrades skill's [2026.4.7 → 2026.10.2 guide](../hydrogen-upgrades/references/upgrade-2026.4.7-to-2026.10.2.md).
+The cookbooks target **Hydrogen 2026.10** (`@shopify/hydrogen` as a request-handler library), React Router 8 and `@weaverse/hydrogen` 6, with [Pilot](https://github.com/Weaverse/pilot) as the reference implementation; every diff applies to Pilot `main` as of 2026.12.23. They are based on Pilot's own copies in `.guides/cookbooks/` and can be ahead of them. For a project still on classic Hydrogen (2026.4 and earlier), migrate first with the hydrogen-upgrades skill's [2026.4.7 → 2026.10.2 guide](../hydrogen-upgrades/references/upgrade-2026.4.7-to-2026.10.2.md).
 
 ## Live Documentation
 
@@ -46,7 +46,7 @@ The references below are curated guides that may include Weaverse-specific patte
 | [bundles.md](./references/bundles.md) | Where Pilot's bundle support lives (`requiresComponents`, badges, bundled variants) and an optional cart-line bundle badge |
 | [combined-listings.md](./references/combined-listings.md) | Combined listings on the product form store — utilities, filters, media grouping, price range display |
 | [customer-account-api.md](./references/customer-account-api.md) | Customer Account API on Hydrogen's OAuth handlers — setup, `npm run dev:https`, `context.customerAccount.graphql()` in new routes |
-| [hydrogen-react-router.md](./references/hydrogen-react-router.md) | Import rules for React Router 7 + Hydrogen 2026.10 (Remix and classic Hydrogen imports → current ones) |
+| [hydrogen-react-router.md](./references/hydrogen-react-router.md) | Import rules for React Router + Hydrogen 2026.10 (Remix and classic Hydrogen imports → current ones) |
 | [model-viewer.md](./references/model-viewer.md) | 3D model support (.glb/.usdz) with Pilot's local `ModelViewer` port and iOS AR |
 | [performance-best-practices.md](./references/performance-best-practices.md) | Explicit query caching (`CACHE_*`), full-page cache, streaming, deferred data, third-party scripts, query optimization |
 | [variant-media-grouping.md](./references/variant-media-grouping.md) | Group product media by variant option (e.g. Color) |
@@ -60,4 +60,4 @@ Each cookbook describes:
 - **Step-by-step implementation** — file changes, code snippets, diffs
 - **Troubleshooting** — common issues and fixes
 
-> File paths reference the Pilot theme. Adapt them to your project's structure.
+> File paths reference the Pilot theme. Adapt them to your project's structure. A theme made before Pilot 2026.12.8 runs on React Router 7: the recipes work there too, except that it has no `~/utils/request-url` (use `request.url`).

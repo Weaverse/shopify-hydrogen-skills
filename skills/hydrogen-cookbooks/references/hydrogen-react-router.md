@@ -8,14 +8,14 @@ alwaysApply: true
 
 ## Overview
 
-Pilot runs on React Router 7 and `@shopify/hydrogen` 2026.10, where Hydrogen is a request-handler library rather than a framework. React Router owns routing, rendering and the build; Hydrogen supplies the Storefront and Customer Account clients, the route handlers it answers itself (cart, checkout, OAuth, the Storefront API proxy) and React bindings. When working with documentation or code examples written for Remix or for classic Hydrogen (2026.4 and earlier), translate them to the imports below.
+Pilot runs on React Router 8 and `@shopify/hydrogen` 2026.10, where Hydrogen is a request-handler library rather than a framework. React Router owns routing, rendering and the build; Hydrogen supplies the Storefront and Customer Account clients, the route handlers it answers itself (cart, checkout, OAuth, the Storefront API proxy) and React bindings. When working with documentation or code examples written for Remix or for classic Hydrogen (2026.4 and earlier), translate them to the imports below. They are the same on React Router 7, which themes made before Pilot 2026.12.8 use.
 
 ## Import Replacements
 
 ### Remix to React Router
 
-| Remix v2 Package | React Router v7 Package |
-|------------------|-------------------------|
+| Remix v2 Package | React Router Package |
+|------------------|----------------------|
 | `@remix-run/react` | `react-router` |
 | `@remix-run/dev` | `@react-router/dev` |
 | `@remix-run/architect` | `@react-router/architect` |
@@ -29,7 +29,7 @@ Pilot runs on React Router 7 and `@shopify/hydrogen` 2026.10, where Hydrogen is 
 | `@remix-run/server-runtime` | `react-router` |
 | `@remix-run/testing` | `react-router` |
 
-NEVER USE 'react-router-dom' imports!
+NEVER USE 'react-router-dom' imports! React Router 8 no longer ships that package; `RouterProvider` and `HydratedRouter` come from `react-router/dom`.
 
 ### Classic Hydrogen to Hydrogen 2026.10 and Weaverse 6
 
@@ -38,8 +38,8 @@ NEVER USE 'react-router-dom' imports!
 | `@shopify/remix-oxygen` (`LoaderFunctionArgs`, `AppLoadContext`, `redirect`, `data`, `createRequestHandler`) | `react-router`. The package is gone. |
 | `@shopify/hydrogen-react` and classic `@shopify/hydrogen` components (`ShopPayButton`, `CartProvider`, `ProductProvider`) | `@shopify/hydrogen/react` (`ShopPayButton`, `ShopifyScripts`, `createCartComponents`, `createProductComponents`). Pilot wraps the last two in `app/components/cart/cart-store.ts` and `app/components/product/product-form.tsx`. |
 | `Image`, `Money`, `ExternalVideo`, `ModelViewer`, `Pagination`, `getSeoMeta` from `@shopify/hydrogen` | Pilot's local ports: `~/components/image`, `~/components/money`, `~/components/product-media/*`, `~/components/pagination`, `~/utils/seo-meta` |
-| Classic `createContentSecurityPolicy(directives)`, `NonceProvider`, `useNonce` from `@shopify/hydrogen` | `createContentSecurityPolicy({ shop, nonce, directives })` from `@shopify/hydrogen` 2026.10.3 (directives under `directives`, no React helpers). Pilot uses `nonce: false` with `'unsafe-inline'` scripts in `entry.server.tsx`. |
-| `createShopifyRouteTemplates` | `defineShopifyRouteTemplates` (2026.10.3 rename; the old name is a deprecated alias) |
+| Classic `createContentSecurityPolicy(directives)`, `NonceProvider`, `useNonce` from `@shopify/hydrogen` | `createContentSecurityPolicy({ shop, nonce, directives })` from `@shopify/hydrogen`, 2026.10.3 or later (directives under `directives`, no React helpers). Pilot uses `nonce: false` with `'unsafe-inline'` scripts in `entry.server.tsx`. |
+| `createShopifyRouteTemplates` | `defineShopifyRouteTemplates` (renamed in 2026.10.3; the old name is a deprecated alias) |
 | A fixed `{ language, country, pathPrefix }` as `i18n`, `storefront.i18n`, `I18nConfig` | A module-scope `defineShopifyI18n()` definition as `i18n`; read `storefront.locale` |
 | `Analytics.Provider`, `Analytics.*View`, `useAnalytics` | `ShopifyScripts` in `app/root.tsx` and the trackers in `~/components/root/analytics-views` |
 | `CartForm`, `useOptimisticCart`, `context.cart` | The cart store: `useCart`, `useCartForm`, `useCartActions` from `~/components/cart/cart-store` |
@@ -73,8 +73,8 @@ import { createSchema, type WeaverseComponentProps } from '@weaverse/hydrogen/re
 
 1. Reject malformed requests (a `GET`/`HEAD` with a body, `//` in the path).
 2. `createAppContext()` (`app/.server/context.ts`) builds the per-request context: the session, the storefront client (private when Oxygen injects `PRIVATE_STOREFRONT_API_TOKEN`, public otherwise), `customerAccount` and the `WeaverseClient`. Unprefixed `/api/*` requests take their market from the `Referer`.
-3. `handleShopifyRoutes()` answers the paths Hydrogen owns: `/api/cart` (plus Pilot's `/api/cart/buyer-identity` and `/api/cart/gift-cards`), `/api/predictive-search`, `/api/account/token`, the Storefront API proxy, `/checkout`, cart and `/buy` permalinks, the AJAX cart (`/cart.js`, ...), the agent endpoints (`/.well-known/ucp`, `/api/mcp`, `/api/ucp/mcp`), `?variant=` links and Customer Account OAuth (`/account/login|authorize|refresh|logout`). These paths must not get route files.
-4. Otherwise the context is copied onto React Router's `RouterContextProvider` and React Router renders the app. Loaders read `context.storefront`, `context.weaverse`, `context.customerAccount`, `context.session` and `context.env`, typed in `env.d.ts`.
+3. `handleShopifyRoutes()` answers the paths Hydrogen owns: `/api/cart` (plus Pilot's `/api/cart/buyer-identity` and `/api/cart/gift-cards`), `/api/predictive-search`, `/api/account/token`, the Storefront API proxy, `/checkout`, cart and `/buy` permalinks, `/discount/{code}` links, the AJAX cart (`/cart.js`, ...), the agent endpoints (`/.well-known/ucp`, `/api/mcp`, `/api/ucp/mcp`), `?variant=` links and Customer Account OAuth (`/account/login|authorize|refresh|logout`, plus Pilot's `/account/signed-out`). These paths must not get route files.
+4. Otherwise the context is copied onto React Router's `RouterContextProvider` and React Router renders the app. Loaders read `context.storefront`, `context.weaverse`, `context.customerAccount`, `context.session` and `context.env`, typed in `env.d.ts`. On React Router 8 a loader's `request.url` is the raw URL, `.data` suffix included: read it with `getRequestUrl(request)` from `~/utils/request-url`, or use the loader's `url` argument.
 5. The session is committed and `requestContext.applyResponseHeaders()` adds Shopify's response headers.
 6. On a 404, `handleShopifyRedirects()` (through `marketAwareRedirect`) looks the path up in Shopify's URL redirects for the market.
 

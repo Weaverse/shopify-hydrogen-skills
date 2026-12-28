@@ -1,6 +1,6 @@
 # Overview
 
-This prompt describes how to implement "Combined Listings" in the **Pilot theme** — a Weaverse-powered storefront on Hydrogen 2026.10 (`@shopify/hydrogen` as a request-handler library), React Router 7 and Tailwind CSS v4. Below is a "recipe" that contains the steps to apply to the Pilot theme to achieve the desired outcome.
+This prompt describes how to implement "Combined Listings" in the **Pilot theme** — a Weaverse-powered storefront on Hydrogen 2026.10 (`@shopify/hydrogen` as a request-handler library), React Router and Tailwind CSS v4. Below is a "recipe" that contains the steps to apply to the Pilot theme to achieve the desired outcome.
 If there are any prerequisites, the recipe below will explain them; if the user is trying to implement the feature described in this recipe, make sure to prominently mention the prerequisites and any other preliminary instructions, as well as followups.
 If the user is asking on how to implement the feature from scratch, please first describe the feature in a general way before jumping into the implementation details.
 Please note that the recipe steps below are not necessarily ordered in the way they should be executed, as it depends on the user's needs and the specific details of the project. The recipe steps descriptions should allow you to understand what is required to be done in a certain order and what is not.
@@ -56,7 +56,7 @@ In this recipe, you'll make the following changes:
 
 1. Set up the Combined Listings app in your Shopify admin and group relevant products together as combined listings.
 2. Add a configuration and helper file.
-3. Query the parent's tags (and the featured image size).
+3. Query the parent's tags.
 4. Hide the buy buttons and quantity selector, and the "selected" state of option values, for parent products.
 5. Prepend the parent's featured image to the product media.
 6. Show a range of prices for parents on the product page and product cards.
@@ -120,12 +120,12 @@ export function isCombinedListing(product: unknown): boolean {
 
 ### Step 3: Query the tags
 
-Add `tags` to the product page query and the product card fragment. The featured image also needs its size so it can be rendered as a media item (Step 5). `PRODUCT_QUERY` already selects `priceRange`.
+Add `tags` to the product page query and the product card fragment. `PRODUCT_QUERY` already selects `priceRange` and the featured image with its size, which Step 5 renders as a media item.
 
 #### File: app/graphql/queries.ts
 
 ```diff
-@@ -25,10 +25,13 @@ export const PRODUCT_QUERY = gql(
+@@ -25,6 +25,7 @@ export const PRODUCT_QUERY = gql(
        requiresSellingPlan
        encodedVariantExistence
        encodedVariantAvailability
@@ -133,12 +133,6 @@ Add `tags` to the product page query and the product card fragment. The featured
        featuredImage {
          id
          url
-         altText
-+        width
-+        height
-       }
-       priceRange {
-         minVariantPrice {
 ```
 
 #### File: app/graphql/fragments.ts
@@ -218,8 +212,8 @@ A parent has no variant of its own, so no option value should look selected and 
 +import { isCombinedListing } from "~/utils/combined-listings";
  import { localizePath, resolveLocale } from "~/utils/locale";
  import { isLightColor, isValidColor } from "~/utils/misc";
- 
-@@ -258,7 +259,9 @@ function getOptionValueAppearance(
+ import {
+@@ -263,7 +264,9 @@ function getOptionValueAppearance(
    optionName: string,
    value: OptionValueState,
  ): { className: string; label?: string; children: ReactNode } {
@@ -228,8 +222,8 @@ A parent has no variant of its own, so no option value should look selected and 
 +  // A combined listing parent has no variant of its own to mark as selected.
 +  const selected = value.selected && !isCombinedListing(product);
  
-   if (OPTIONS_AS_SWATCH.includes(optionName)) {
-     const swatchColor = swatch?.color || name;
+   const swatchColor = swatch?.color || name;
+   if (isSwatch(optionName, value)) {
 ```
 
 #### File: app/sections/main-product/variants.tsx
@@ -249,9 +243,9 @@ A parent has no variant of its own, so no option value should look selected and 
    const { options } = useProduct();
 +  const combinedListing = isCombinedListing(product);
  
-   if (hasOnlyDefaultVariant(product.options)) {
-     return null;
-@@ -21,7 +23,9 @@ export function ProductVariants({ product }: { product: ProductFormData }) {
+   if (
+     hasOnlyDefaultVariant(
+@@ -26,7 +28,9 @@ export function ProductVariants({ product }: { product: ProductFormData }) {
    return (
      <ScrollReveal className="product-form space-y-5">
        {options.map((option) => {
@@ -269,7 +263,7 @@ A parent has no variant of its own, so no option value should look selected and 
 #### File: app/sections/main-product/product-media.tsx
 
 ```diff
-@@ -10,6 +10,7 @@ import {
+@@ -11,6 +11,7 @@ import { usePdpMediaOwnsImageExpand } from "~/components/product-media/image-exp
  import { useSelectedVariant } from "~/components/product/product-form";
  import type { loader as productRouteLoader } from "~/routes/products/product";
  import { cn } from "~/utils/cn";
@@ -277,8 +271,8 @@ A parent has no variant of its own, so no option value should look selected and 
  
  interface ProductMediaComponentProps
    extends
-@@ -38,7 +39,23 @@ export default function ProductMediaComponent(
-   const { product } = useLoaderData<typeof productRouteLoader>();
+@@ -40,7 +41,23 @@ export default function ProductMediaComponent(
+   const ownsImageExpand = usePdpMediaOwnsImageExpand();
  
    const selectedVariant = useSelectedVariant(product);
 -  const media = product?.media?.nodes || [];
@@ -351,7 +345,7 @@ A parent has no variant of its own, so no option value should look selected and 
 #### File: app/components/product-card/index.tsx
 
 ```diff
-@@ -27,6 +27,7 @@ import type {
+@@ -29,6 +29,7 @@ import type {
  import { usePrefixPathWithLocale } from "~/hooks/use-prefix-path-with-locale";
  import JudgemeStarsRating from "~/sections/main-product/judgeme-stars-rating";
  import type { ThemeSettings } from "~/types/weaverse";
@@ -359,7 +353,7 @@ A parent has no variant of its own, so no option value should look selected and 
  import { calculateAspectRatio } from "~/utils/image";
  import { ProductCardOptions } from "./product-card-options";
  import { QuickShopTrigger } from "./quick-shop";
-@@ -264,10 +265,16 @@ export function ProductCard({
+@@ -280,10 +281,16 @@ export function ProductCard({
                {product.title}
              </RevealUnderline>
            </Link>
@@ -390,10 +384,10 @@ When `redirectToFirstVariant` is `true`, the parent's page redirects to the prod
  import { redirect } from "react-router";
 +import type { ProductQuery } from "~/graphql/queries";
 +import { isCombinedListing } from "~/utils/combined-listings";
+ import { getRequestUrl } from "~/utils/request-url";
  
- export function redirectIfHandleIsLocalized(
-   request: Request,
-@@ -21,3 +23,20 @@ export function redirectIfHandleIsLocalized(
+ /**
+@@ -30,3 +32,20 @@ export function redirectIfHandleIsLocalized(
      throw redirect(url.toString());
    }
  }
@@ -410,7 +404,7 @@ When `redirectToFirstVariant` is `true`, the parent's page redirects to the prod
 +  if (!isCombinedListing(product) || !childHandle) {
 +    return;
 +  }
-+  const url = new URL(request.url);
++  const url = getRequestUrl(request);
 +  url.pathname = url.pathname.replace(product.handle, childHandle);
 +  throw redirect(url.toString());
 +}
@@ -442,9 +436,9 @@ The product route calls it, and stops writing the variant's options into the par
 +  isCombinedListing,
 +} from "~/utils/combined-listings";
  import { localizePath, resolveLocale } from "~/utils/locale";
+ import { rememberViewedProduct } from "~/utils/recently-viewed";
  import { seoMetaFromMatches } from "~/utils/seo";
- import { unwrapStorefront } from "~/utils/storefront";
-@@ -48,6 +55,9 @@ export async function loader({ params, request, context }: LoaderFunctionArgs) {
+@@ -53,6 +60,9 @@ export async function loader({ params, request, context }: LoaderFunctionArgs) {
      throw new Response("product", { status: 404 });
    }
    redirectIfHandleIsLocalized(request, { handle, data: product });
@@ -454,7 +448,7 @@ The product route calls it, and stops writing the variant's options into the par
  
    // Use Hydrogen/Remix streaming for recommended products
    const recommended = getRecommendedProducts(storefront, product.id);
-@@ -161,9 +171,12 @@ function ProductAnalytics({ product }: { product: ProductFormData }) {
+@@ -180,9 +190,12 @@ function ProductAnalytics({ product }: { product: ProductFormData }) {
   */
  function useSyncSelectionToUrl(product: ProductFormData) {
    const variant = product.selectedOrFirstAvailableVariant;
@@ -468,7 +462,7 @@ The product route calls it, and stops writing the variant's options into the par
        return;
      }
      const url = new URL(window.location.href);
-@@ -183,5 +196,5 @@ function useSyncSelectionToUrl(product: ProductFormData) {
+@@ -202,5 +215,5 @@ function useSyncSelectionToUrl(product: ProductFormData) {
        "",
        `${url.pathname}?${params}${url.hash}`,
      );
@@ -542,21 +536,21 @@ Pass `maybeFilterOutCombinedListingsQuery` as the `query` of the product list qu
 #### File: app/routes/products/list.tsx
 
 ```diff
-@@ -6,6 +6,7 @@ import { seoPayload } from "~/.server/seo";
+@@ -13,6 +13,7 @@ import { CollectionBrowseProvider } from "~/components/product-grid/collection-b
  import { PRODUCT_CARD_FRAGMENT } from "~/graphql/fragments";
- import type { SortParam } from "~/types/others";
+ import { getLegacyBrowseRedirect } from "~/routes/collections/utils";
  import { CACHE_DEFAULT, routeHeaders } from "~/utils/cache";
 +import { maybeFilterOutCombinedListingsQuery } from "~/utils/combined-listings";
  import { getPaginationVariables } from "~/utils/pagination";
  import { seoMetaFromMatches } from "~/utils/seo";
  import { unwrapStorefront } from "~/utils/storefront";
-@@ -28,6 +29,7 @@ export async function loader({
+@@ -38,6 +39,7 @@ export async function loader({
        .graphql(ALL_PRODUCTS_QUERY, {
          variables: {
            ...getPaginationVariables(request, { pageBy: 16 }),
 +          query: maybeFilterOutCombinedListingsQuery,
-           sortKey,
-           reverse,
+           sortKey: toProductSortKey(browse.sortKey),
+           reverse: browse.reverse,
          },
 ```
 
@@ -571,9 +565,9 @@ In the products API route, the filter is merged with the caller's `query` parame
  import { CACHE_LONG } from "~/utils/cache";
 +import { maybeFilterOutCombinedListingsQuery } from "~/utils/combined-listings";
  import { unwrapStorefront } from "~/utils/storefront";
+ import { getRequestUrl } from "~/utils/request-url";
  
- /**
-@@ -48,7 +49,14 @@ export async function loader({
+@@ -49,7 +50,14 @@ export async function loader({
  
    const { products } = unwrapStorefront(
      await storefront.graphql(API_ALL_PRODUCTS_QUERY, {
@@ -596,10 +590,10 @@ Collection product queries can't exclude a tag, so the collection grid drops par
 #### File: app/components/product-grid/products-loaded-on-scroll.tsx
 
 ```diff
-@@ -2,6 +2,10 @@ import { useEffect } from "react";
- import { useNavigate } from "react-router";
- import type { ProductCardFragment } from "~/graphql/fragments";
- import { ProductCard } from "~/components/product-card";
+@@ -5,6 +5,10 @@ import {
+   ProductCard,
+   type ProductCardViewContext,
+ } from "~/components/product-card";
 +import {
 +  COMBINED_LISTINGS_CONFIGS,
 +  isCombinedListing,
@@ -607,8 +601,8 @@ Collection product queries can't exclude a tag, so the collection grid drops par
  import { useProductGridStore } from "./store";
  
  interface ProductsLoadedOnScrollProps {
-@@ -26,11 +30,15 @@ export function ProductsLoadedOnScroll({
-   gapY,
+@@ -31,11 +35,15 @@ export function ProductsLoadedOnScroll({
+   viewContext,
  }: ProductsLoadedOnScrollProps) {
    const navigate = useNavigate();
 +  // Collection queries can't exclude a tag, so parents are dropped here.
@@ -625,9 +619,9 @@ Collection product queries can't exclude a tag, so the collection grid drops par
  
    useEffect(() => {
      if (inView && hasNextPage) {
-@@ -53,7 +61,7 @@ export function ProductsLoadedOnScroll({
+@@ -58,7 +66,7 @@ export function ProductsLoadedOnScroll({
        }
-       className="grid w-full grid-cols-[repeat(auto-fill,minmax(var(--min-card-width),1fr))]"
+       className="grid w-full grid-cols-[repeat(auto-fill,minmax(min(var(--min-card-width),100%),1fr))]"
      >
 -      {nodes.map((product, index) => (
 +      {products.map((product, index) => (

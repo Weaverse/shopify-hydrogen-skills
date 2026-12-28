@@ -289,29 +289,35 @@ Static CSS like heading scale formulas (`--h2-base-size: round(calc(var(--h1-bas
 
 ## Code Splitting with Vite
 
-The Oxygen worker bundle inlines all dynamic imports, so `manualChunks` only works for the client build. Use `isSsrBuild` to apply it conditionally (Pilot: `vite.config.ts`):
+The Oxygen worker bundle inlines all dynamic imports, so `manualChunks` only works for the client build. Put it under `environments.client` (Pilot: `vite.config.ts`):
 
 ```ts
 import { defineConfig } from "vite-plus";
 
-export default defineConfig(({ isSsrBuild }) => ({
-  build: {
-    assetsInlineLimit: 0,
-    ...(!isSsrBuild && {
-      rollupOptions: {
-        output: {
-          manualChunks(id: string) {
-            if (id.includes("swiper")) return "vendor-media";
-            if (id.includes("react-share")) return "vendor-social";
-            if (id.includes("@radix-ui")) return "vendor-radix";
+export default defineConfig(() => ({
+  build: { assetsInlineLimit: 0 },
+  environments: {
+    // The Oxygen Worker entry, required on React Router 8
+    ssr: { build: { rollupOptions: { input: "./server.ts" } } },
+    client: {
+      build: {
+        rollupOptions: {
+          output: {
+            manualChunks(id: string) {
+              if (id.includes("swiper")) return "vendor-media";
+              if (id.includes("react-share")) return "vendor-social";
+              if (id.includes("@radix-ui")) return "vendor-radix";
+            },
           },
         },
       },
-    }),
+    },
   },
   // ... rest of config
 }));
 ```
+
+React Router 8 resolves the config once for both builds, so `isSsrBuild` can't tell them apart. A theme on React Router 7 without the Vite Environment API still uses `defineConfig(({ isSsrBuild }) => ...)` and `build.rollupOptions`.
 
 Don't force a library that is only `lazy()`-imported into a manual chunk with an eager dependency: co-locating `react-player` (lazy, hero video only) with `swiper` (eager, homepage slideshow) would load its media stack on every page. Let Rollup split it along its dynamic import.
 
