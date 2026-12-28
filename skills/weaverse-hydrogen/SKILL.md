@@ -1,6 +1,6 @@
 ---
 name: weaverse-hydrogen
-description: "Build Shopify Hydrogen 2026.10 storefronts with Weaverse (@weaverse/hydrogen 6) — components, schemas, loaders, theming, data fetching, React Router v7, deployment, and advanced features."
+description: "Build Shopify Hydrogen 2026.10 storefronts with Weaverse (@weaverse/hydrogen 6) — components, schemas, loaders, theming, data fetching, React Router 8 and 7, deployment, and advanced features."
 ---
 
 # Weaverse Hydrogen — Agent Skill
@@ -48,7 +48,7 @@ The reference files below provide offline context but may not reflect the latest
 
 Weaverse is a visual page builder for Shopify Hydrogen. It lets merchants customize storefronts via a drag-and-drop Studio while developers build type-safe React components with schemas that define the editor UI.
 
-**Stack:** React 19 · React Router 7 · Shopify Hydrogen 2026.10 · `@weaverse/hydrogen` 6 · TypeScript · Tailwind CSS · Vite
+**Stack:** React 19 · React Router 8 · Shopify Hydrogen 2026.10 · `@weaverse/hydrogen` 6 · TypeScript · Tailwind CSS · Vite
 
 > **Check the version first.** Before writing any Weaverse code, read `@weaverse/hydrogen` in the project's `package.json`. The two majors import from different entries and use different type names, so code for one does not build on the other.
 >
@@ -59,7 +59,7 @@ Weaverse is a visual page builder for Shopify Hydrogen. It lets merchants custom
 > | Loader args | `WeaverseComponentLoaderArgs` | `ComponentLoaderArgs` |
 > | Schema / theme types | `WeaverseComponentSchema`, `WeaverseThemeSchema`, `WeaverseThemeSettings` | `HydrogenComponentSchema`, `HydrogenThemeSchema`, `HydrogenThemeSettings` |
 >
-> This skill, its references and [Pilot](https://github.com/Weaverse/pilot) `main` use 6.x. On a 5.x project, write the 5.x names from the table (the full map is in [references/15-migration-v6.md](references/15-migration-v6.md)) and never mix majors in one project. Upgrade a 5.x theme to 6.x only when asked: it also needs the Hydrogen 2026.10 upgrade. Never import from `@weaverse/hydrogen/internal`, which is reserved for Weaverse's own tooling.
+> This skill, its references and [Pilot](https://github.com/Weaverse/pilot) `main` use 6.x. Later 6.x and Hydrogen 2026.10.x releases keep these names, so a newer patch or minor in the project changes nothing here. Themes made from Pilot before 2026.12.8 are on React Router 7; the few differences are in [references/07-react-router-7.md](references/07-react-router-7.md). On a 5.x project, write the 5.x names from the table (the full map is in [references/15-migration-v6.md](references/15-migration-v6.md)) and never mix majors in one project. Upgrade a 5.x theme to 6.x only when asked: it also needs the Hydrogen 2026.10 upgrade. Never import from `@weaverse/hydrogen/internal`, which is reserved for Weaverse's own tooling.
 
 ---
 
@@ -72,12 +72,13 @@ app/
 ├── components/        # Reusable UI components
 ├── graphql/           # gql() queries & fragments
 ├── hooks/             # Custom React hooks
-├── routes/            # React Router v7 route files
+├── routes/            # Route modules, registered in routes.ts
 ├── sections/          # Weaverse section components ← YOUR WORK GOES HERE
 ├── styles/            # Global styles + Tailwind
 ├── weaverse/
 │   ├── components.ts  # Component registry
 │   ├── schema.server.ts  # Theme schema (global settings)
+│   ├── style.tsx      # GlobalStyle: theme settings as CSS variables
 │   └── csp.ts         # Theme + Weaverse Studio CSP directives (getCspDirectives)
 ├── entry.client.tsx
 ├── entry.server.tsx
@@ -87,6 +88,7 @@ server.ts              # Fetch handler: createAppContext → handleShopifyRoutes
 env.d.ts               # `Env extends WeaverseEnv`, React Router context typing
 vite.config.ts
 react-router.config.ts
+.weaverse/component-manifest.json  # Generated from the schemas
 .env
 ```
 
@@ -182,6 +184,16 @@ export let components: WeaverseComponent[] = [
 
 **Common mistake:** Using `import HeroBanner from ...` — this won't work. Always `import * as HeroBanner from ...`.
 
+Then bring the generated manifest up to date and check the result. Pilot has all of these scripts; run the ones the project's `package.json` lists:
+
+```bash
+npm run weaverse:manifest   # rewrites .weaverse/component-manifest.json; CI fails when it is stale
+npm run weaverse:audit      # duplicate types, unmarked credential settings
+npm run typecheck
+```
+
+→ Full details: [references/02-creating-components.md](references/02-creating-components.md#component-manifest)
+
 ---
 
 ## 4. Schema with `createSchema()`
@@ -252,13 +264,16 @@ export let schema = createSchema({
 | `toggle-group` | `string` | Button group (requires `configs: { options }`) |
 | `heading` | — | Section header in settings panel (no data) |
 | `datepicker` | `number` (timestamp) | Date/time picker |
-| `product` | Shopify product | Product picker |
-| `collection` | Shopify collection | Collection picker |
-| `blog` | Shopify blog | Blog picker |
-| `article` | Shopify article | Article picker |
-| `metaobject` | Shopify metaobject | Metaobject picker |
-| `product-list` | Shopify products[] | Multi-product picker |
-| `collection-list` | Shopify collections[] | Multi-collection picker |
+| `product` | `{ id, handle }` | Product picker |
+| `collection` | `{ id, handle }` | Collection picker |
+| `blog` | `{ id, handle }` | Blog picker |
+| `metaobject` | `{ id, handle }` | Metaobject definition picker |
+| `product-list` | `{ id, handle }[]` | Multi-product picker |
+| `collection-list` | `{ id, handle }[]` | Multi-collection picker |
+| `position` | `string` (`center center`) | Nine-way content alignment |
+| `map-autocomplete` | `string` | Address field (experimental) |
+
+The pickers return references, not the resources: load titles, images and prices in the `loader`. There is no `article` type. Mark a setting that holds a credential with `sensitive: true` and give it no `defaultValue`. Keep every `defaultValue` constant (no `Date.now()`).
 
 → Full details: [references/04-input-settings.md](references/04-input-settings.md)
 
@@ -321,7 +336,7 @@ export default MyComponent;
 **Global theme settings** are defined in `app/weaverse/schema.server.ts` and applied via CSS variables:
 
 ```tsx
-// app/components/GlobalStyle.tsx
+// app/weaverse/style.tsx (shortened)
 import { useThemeSettings } from '@weaverse/hydrogen/react-router';
 
 export function GlobalStyle() {
@@ -485,7 +500,7 @@ For detailed information on specific topics, read these reference files:
 | 04 | [references/04-input-settings.md](references/04-input-settings.md) | All input types & configurations |
 | 05 | [references/05-data-fetching.md](references/05-data-fetching.md) | Loaders, Storefront API, caching |
 | 06 | [references/06-styling-theming.md](references/06-styling-theming.md) | Tailwind, theme settings, CVA, CSS variables |
-| 07 | [references/07-react-router-7.md](references/07-react-router-7.md) | React Router v7 conventions |
+| 07 | [references/07-react-router-7.md](references/07-react-router-7.md) | React Router conventions: 8, and what differs on 7 |
 | 08 | [references/08-hydrogen-fundamentals.md](references/08-hydrogen-fundamentals.md) | Hydrogen framework essentials |
 | 09 | [references/09-deployment.md](references/09-deployment.md) | Oxygen, Docker, env vars |
 | 10 | [references/10-weaverse-api.md](references/10-weaverse-api.md) | All hooks & WeaverseClient API |
@@ -494,6 +509,8 @@ For detailed information on specific topics, read these reference files:
 | 13 | [references/13-migration-v5.md](references/13-migration-v5.md) | v5 (historical): Remix → React Router v7 migration |
 | 14 | [references/14-sdk-caching-and-diagnostics.md](references/14-sdk-caching-and-diagnostics.md) | SDK content caching, Builder diagnostics headers, nested multi-instance pages, client upgrades |
 | 15 | [references/15-migration-v6.md](references/15-migration-v6.md) | `@weaverse/hydrogen` 5 → 6 on Hydrogen 2026.10: codemod, renamed types, `WeaverseClient`, loaders |
+
+The reference file names stay as they are because Pilot's `AGENTS.md` links to them; `07-react-router-7.md` covers React Router 8.
 
 ## Examples
 

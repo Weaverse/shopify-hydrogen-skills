@@ -175,7 +175,18 @@ export let components: WeaverseComponent[] = [
 ];
 ```
 
-Then restart your dev server: `npm run dev`
+Register each component exactly once. Then restart your dev server: `npm run dev`
+
+## Component Manifest
+
+Pilot commits `.weaverse/component-manifest.json`, a generated description of every registered component. When `package.json` has these scripts, run them after you add, remove or change a section or its schema, and keep the new manifest together with the code:
+
+```bash
+npm run weaverse:manifest   # rewrites .weaverse/component-manifest.json; never edit it by hand
+npm run weaverse:audit      # duplicate types, credential settings without `sensitive: true`
+```
+
+`npm run weaverse:manifest:check` fails while the file is out of date, and Pilot's CI runs it. The generator reads the schemas on every run, so they have to be constant: no `Date.now()` or random id as a `defaultValue`. Compute such a value in the component and leave the default out. A theme without these scripts has no manifest to update.
 
 ## TypeScript Props Pattern
 
@@ -215,6 +226,7 @@ type Props = WeaverseComponentProps<Awaited<ReturnType<typeof loader>>> & InputD
 
 function MyComponent({ loaderData, collectionHandle, ...rest }: Props) {
   // loaderData is fully typed
+  return <section {...rest}>{loaderData?.collection?.title}</section>;
 }
 ```
 

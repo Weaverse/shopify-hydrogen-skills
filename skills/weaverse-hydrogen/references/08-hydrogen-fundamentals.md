@@ -4,15 +4,15 @@
 
 ## What is Hydrogen 2026.10?
 
-Hydrogen is Shopify's toolkit for custom headless storefronts. Since 2026.10 it is a **library of server handlers and client stores**, not a framework: the app's `server.ts` composes the request lifecycle and calls into Hydrogen where it needs Shopify (see [01-project-structure.md](01-project-structure.md)). React Router 7 renders the app.
+Hydrogen is Shopify's toolkit for custom headless storefronts. Since 2026.10 it is a **library of server handlers and client stores**, not a framework: the app's `server.ts` composes the request lifecycle and calls into Hydrogen where it needs Shopify (see [01-project-structure.md](01-project-structure.md)). React Router renders the app (8 in Pilot since 2026.12.8, 7 in earlier themes; see [07-react-router-7.md](07-react-router-7.md)).
 
 **Key packages and entries:**
 - `@shopify/hydrogen` — `gql`, `Cache`, `createShopifyRequestContext`, `createStorefrontClient`, `handleShopifyRoutes`, `handleShopifyRedirects`, `createCartServerHandlers`, `flattenConnection`, ...
-- `@shopify/hydrogen/react` — client stores and components: `createCartComponents`, `createProductComponents`, `ShopifyScripts`, `useCartAnalytics`, `ShopPayButton`
+- `@shopify/hydrogen/react` — client stores and components: `createCartComponents`, `createProductComponents`, `CollectionProvider`, `ShopifyScripts`, `ProductView`, `CollectionView`, `useCartAnalytics`, `ShopPayButton`
 - `@shopify/hydrogen/customer-account` — `createCustomerSession`, `createCustomerAccountServerHandlers`, `createCustomerAccountClient`, `gql` for Customer Account documents
 - `@shopify/hydrogen/vite` — `localHttps()`; `oxygen()` comes from `@shopify/mini-oxygen/vite`
 
-Gone in 2026.10: `createHydrogenContext`, `storefront.query()`/`mutate()`, `CartForm`, `Analytics.*`, `Image`, `Money`, `Pagination`, `getPaginationVariables`, `getSeoMeta`, the classic CSP helpers (`NonceProvider`, `useNonce`; `createContentSecurityPolicy` is back in 2026.10.3 with a new signature), `@shopify/remix-oxygen`, the `hydrogen()` Vite plugin and GraphQL codegen. `@shopify/hydrogen` 2026.10 also ships agent skills in `node_modules/@shopify/hydrogen/skills/`; copy them into the project with `npx @shopify/hydrogen skills sync` and re-run it after each upgrade.
+Gone in 2026.10: `createHydrogenContext`, `storefront.query()`/`mutate()`, `CartForm`, `Analytics.*`, `Image`, `Money`, `Pagination`, `getPaginationVariables`, `getSeoMeta`, the classic CSP helpers (`NonceProvider`, `useNonce`; `createContentSecurityPolicy` is back since 2026.10.3 with a new signature), `@shopify/remix-oxygen`, the `hydrogen()` Vite plugin (the name is still exported, but only throws) and GraphQL codegen. `@shopify/hydrogen` 2026.10 also ships agent skills in `node_modules/@shopify/hydrogen/skills/`; copy them into the project with `npx @shopify/hydrogen skills sync` and re-run it after each upgrade.
 
 ## Storefront API
 
@@ -149,7 +149,7 @@ locale map in this reference. Build a module-scope `defineShopifyI18n()`
 definition from the storefront's merchant-specific market allowlist and pass it
 as `i18n` to `createShopifyRequestContext()`; the request's market is then
 `storefront.locale` (`storefront.i18n` and a fixed per-request `i18n` object are
-deprecated in 2026.10.3). `storefront.graphql()` fills `$country`/`$language`
+deprecated). `storefront.graphql()` fills `$country`/`$language`
 from it; don't pass them in `variables`. When the market's Shopify `LanguageCode` differs from the locale
 Weaverse keys translations by, pass the market to `WeaverseClient` as `locale`
 (`@weaverse/hydrogen` 6.1+).
@@ -164,10 +164,10 @@ Hydrogen 2026.10 removed the classic UI helpers. Pilot ports them as local files
 | `Money`, `useMoney` | `~/components/money` |
 | `Pagination`, `getPaginationVariables` | `~/components/pagination`, `~/utils/pagination` |
 | `getSeoMeta`, `SeoConfig` | `~/utils/seo-meta` |
-| `NonceProvider`, `useNonce` | Not needed: Pilot calls Hydrogen 2026.10.3's `createContentSecurityPolicy({ nonce: false, ... })` in `entry.server.tsx` |
+| `NonceProvider`, `useNonce` | Not needed: Pilot calls Hydrogen's `createContentSecurityPolicy({ nonce: false, ... })` in `entry.server.tsx` |
 | `ExternalVideo`, `ModelViewer` | `~/components/product-media/` |
 | `ShopPayButton` | `ShopPayButton` from `@shopify/hydrogen/react` |
-| `Analytics.*` | `ShopifyScripts` and `useCartAnalytics` from `@shopify/hydrogen/react`, plus route trackers |
+| `Analytics.*` | `ShopifyScripts`, `ProductView`, `CollectionView` and `useCartAnalytics` from `@shopify/hydrogen/react` (`~/components/root/analytics-views`) |
 | `CacheShort`, `CacheLong`, `CacheNone`, `CacheCustom` | `Cache` from `@shopify/hydrogen` (`~/utils/cache`) |
 
 ```tsx
@@ -204,14 +204,17 @@ await storefront.graphql(QUERY, { variables, cache: Cache({ mode: 'public', maxA
 import type { MetaArgs } from 'react-router';
 import { getSeoMeta } from '~/utils/seo-meta'; // Pilot's port of the removed Hydrogen helper
 
-export function meta({ data }: MetaArgs<typeof loader>) {
+export function meta({ loaderData }: MetaArgs<typeof loader>) {
+  let product = loaderData?.product;
   return getSeoMeta({
-    title: data?.product.seo.title ?? data?.product.title,
-    description: data?.product.seo.description ?? data?.product.description,
-    media: data?.product.featuredImage,
+    title: product?.seo.title ?? product?.title,
+    description: product?.seo.description ?? product?.description,
+    media: product?.featuredImage,
   });
 }
 ```
+
+React Router 8 passes the loader's result to `meta` as `loaderData` only; `data` is gone.
 
 For Weaverse-managed SEO, `getWeaverseSeoMeta(weaverseData)` from `@weaverse/hydrogen/react-router` returns the page's meta descriptors.
 

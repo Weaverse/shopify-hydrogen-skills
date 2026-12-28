@@ -119,7 +119,7 @@ Load global theme settings.
 
 ```tsx
 let themeSettings = await context.weaverse.loadThemeSettings();
-// Returns WeaverseThemeSettings with all values from schema.server.ts
+// Returns WeaverseThemeSettingsResponse: `theme` holds the saved values, plus `schema`, `staticContent`, ...
 ```
 
 `loadThemeSettings()` never throws: when settings can't be loaded it returns schema defaults with `_loadFailed: true`.
@@ -213,18 +213,18 @@ The component:
 
 ### useWeaverse()
 
-Access the global Weaverse instance with page data, theme settings, and component registry.
+Access the Weaverse runtime of the current page. Theme settings come from `useThemeSettings()`, not from here.
 
 ```tsx
-import { useWeaverse } from '@weaverse/hydrogen/react-router';
+import { useWeaverse, type WeaversePageData } from '@weaverse/hydrogen/react-router';
 
 function MyComponent() {
-  let { themeSettings, itemInstances, page, eventBus } = useWeaverse();
+  let { itemInstances, isDesignMode, projectId } = useWeaverse();
+  let { data } = useWeaverse<{ data: WeaversePageData }>();
 
-  // themeSettings — global theme settings object
-  // itemInstances — Map<string, WeaverseItemStore> of all component instances
-  // page — current page data (type, handle, sections)
-  // eventBus — publish-subscribe for cross-component communication
+  // itemInstances — Map of component instance ID to its item store
+  // isDesignMode — true inside Weaverse Studio; undefined outside a Weaverse page (Header, Footer)
+  // data — the current page's data
 }
 ```
 
@@ -263,20 +263,24 @@ function CartTitle() {
 
 ### useItemInstance()
 
-Access a specific component instance by ID.
+Access a component instance: the current one without an argument, another one by its instance ID, or the first one of a type on the page (6.10 and later). Returns `null` when there is none.
 
 ```tsx
 import { useItemInstance } from '@weaverse/hydrogen/react-router';
 
-function SomeComponent() {
-  let headerInstance = useItemInstance('site-header');
+function ResetFilters() {
+  let filters = useItemInstance({ type: 'collection-filters' });
+  if (!filters) return null;
 
-  if (headerInstance) {
-    console.log(headerInstance.data); // component data
-    headerInstance.updateData({ isSticky: true }); // update data
-  }
+  return (
+    <button type="button" onClick={() => filters.setData({ activeFilters: [] })}>
+      Show {filters.data.showCount ? 'all products' : 'all'}
+    </button>
+  );
 }
 ```
+
+`data` is the instance's settings and `setData(update)` merges an update and re-renders that instance. The hook doesn't subscribe: the calling component doesn't re-render when the other instance changes.
 
 ### useParentInstance()
 
@@ -388,11 +392,13 @@ type WeaverseComponentLoaderArgs<T = any> = {
 
 ```tsx
 interface WeaverseImage {
-  id?: string;
+  id: string;
   url: string;
-  altText?: string;
-  width?: number;
-  height?: number;
+  altText: string;
+  width: number;
+  height: number;
+  previewSrc: string;
+  focalPoint?: { x: number; y: number };
 }
 ```
 
@@ -401,15 +407,22 @@ interface WeaverseImage {
 ```tsx
 interface WeaverseThemeSchema {
   info: {
+    name: string;
     version: string;
     author: string;
-    name: string;
-    documentationUrl?: string;
-    supportUrl?: string;
+    authorProfilePhoto: string;
+    documentationUrl: string;
+    supportUrl: string;
   };
-  settings: InspectorGroup[];
+  settings?: InspectorGroup[];
+  i18n?: { urlStructure; defaultLocale; shopLocales; staticContent?; translation? };
+  routes?: ThemeRoutes;   // page types whose URL differs from Shopify's
+  outline?: ThemeOutline; // settings groups listed in Studio's page outline
+  media?: { excludeFilenamePrefixes?: string[]; excludeProductFiles?: boolean };
 }
 ```
+
+With `outline`, spread `getThemeElementProps('Header')` on the element that renders a group, so Studio can highlight and select it.
 
 ---
 
