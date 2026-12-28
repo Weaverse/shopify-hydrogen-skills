@@ -298,12 +298,14 @@ Weaverse content (pages, theme settings, translations) is not affected by the up
 
 Pilot `v2026.11.13` ([Weaverse/pilot#228](https://github.com/Weaverse/pilot/pull/228)) then moved to `@shopify/hydrogen` 2026.10.3: `app/utils/csp.ts` and `useNonce` are gone (the CSP comes from Hydrogen's `createContentSecurityPolicy` plus `getWeaverseStudioCspDirectives`), and markets use `defineShopifyI18n` with `storefront.locale`. A fork with custom CSP sources or `storefront.i18n` reads needs those moved by hand; [`upgrade-2026.10.2-to-2026.10.3.md`](../hydrogen-upgrades/references/upgrade-2026.10.2-to-2026.10.3.md) lists the steps. Stores also register `<origin>/account/signed-out` as a Customer Account logout URI.
 
+Pilot [`v2026.12.8`](https://github.com/Weaverse/pilot/releases/tag/v2026.12.8) moved to React Router 8 and builds the Oxygen Worker with the Vite Environment API. A fork has to move by hand whatever reads `data` in a route's `meta` (now `loaderData`) and every customized option in `vite.config.ts`, and Node.js 22 needs 22.22 or later; [`upgrade-2026.10.3-to-2026.10.5.md`](../hydrogen-upgrades/references/upgrade-2026.10.3-to-2026.10.5.md) lists the steps.
+
 ## SDK-Only Bumps (`@weaverse/hydrogen`)
 
 Sometimes the ask is only "update the Weaverse SDK", not a full theme update.
 
 - **Within a major** (5.x → 5.y, or 6.x → 6.y) it is a dependency bump.
-- **5.x → 6.x is not SDK-only.** `@weaverse/hydrogen` 6 has a peer dependency on `@shopify/hydrogen >=2026.10.0`, so it requires the Hydrogen 2026.10 upgrade above. Themes that stay on Hydrogen 2026.4 or earlier stay on `@weaverse/hydrogen` 5.x.
+- **5.x → 6.x is not SDK-only.** `@weaverse/hydrogen` 6 has a peer dependency on `@shopify/hydrogen` 2026.10 (`>=2026.10.3` from 6.3), so it requires the Hydrogen 2026.10 upgrade above. Themes that stay on Hydrogen 2026.4 or earlier stay on `@weaverse/hydrogen` 5.x.
 
 Procedure:
 

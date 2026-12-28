@@ -4,7 +4,7 @@ This upgrade moves a Weaverse Hydrogen theme (Pilot and themes forked from it) f
 
 Pilot made this move in [Weaverse/pilot#209](https://github.com/Weaverse/pilot/pull/209), released as [v2026.11.7](https://github.com/Weaverse/pilot/releases/tag/v2026.11.7). The contract and its decisions are in [`.weaverse/specs/2026-10-29-hydrogen-2026-10-cut-over.md`](https://github.com/Weaverse/pilot/blob/main/.weaverse/specs/2026-10-29-hydrogen-2026-10-cut-over.md). For a theme forked from Pilot, the fastest path is usually to take Pilot `v2026.11.7` and re-apply your customizations; this guide lists what changed so you can do either.
 
-> **Then go to 2026.10.3.** This guide describes 2026.10.2 as Pilot shipped it. 2026.10.3 brings Hydrogen's CSP helpers back (Pilot's `app/utils/csp.ts` port and `useNonce` are gone), replaces the fixed request `i18n` with `defineShopifyI18n` and `storefront.locale`, and renames `createShopifyRouteTemplates`. Finish with [2026.10.2 → 2026.10.3](./upgrade-2026.10.2-to-2026.10.3.md), or target `^2026.10.3` from the start and apply both guides together.
+> **Then go to 2026.10.3.** This guide describes 2026.10.2 as Pilot shipped it. 2026.10.3 brings Hydrogen's CSP helpers back (Pilot's `app/utils/csp.ts` port and `useNonce` are gone), replaces the fixed request `i18n` with `defineShopifyI18n` and `storefront.locale`, and renames `createShopifyRouteTemplates`. Finish with [2026.10.2 → 2026.10.3](./upgrade-2026.10.2-to-2026.10.3.md), or target `^2026.10.3` from the start and apply both guides together. [2026.10.3 → 2026.10.5](./upgrade-2026.10.3-to-2026.10.5.md) comes after that.
 
 ----
 
@@ -32,7 +32,7 @@ Pilot made this move in [Weaverse/pilot#209](https://github.com/Weaverse/pilot/p
 |---------|---------|--------|-------|
 | `@shopify/hydrogen` | `~2026.4.7` | `^2026.10.2` | The library |
 | `@weaverse/hydrogen` | `^5.24.0` | `^6.1.0` | Requires Hydrogen 2026.10+; 6.1.0 adds the `WeaverseClient` `locale` option |
-| `react-router` | `7.16.0` | `7.18.5` | Stay on 7.x (React Router 8 is a separate upgrade) |
+| `react-router` | `7.16.0` | `7.18.5` | Stay on 7.x here; React Router 8 is a [separate upgrade](./upgrade-2026.10.3-to-2026.10.5.md#step-4-react-router-8) |
 | `@react-router/dev` | `7.16.0` | `7.18.5` | Same version as `react-router` |
 | `@graphql-codegen/cli` | `7.4.6` | removed | Codegen is gone |
 
