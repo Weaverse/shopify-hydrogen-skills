@@ -5,7 +5,7 @@ description: "Core Shopify Hydrogen 2026.10 APIs — the server.ts request lifec
 
 # Shopify Hydrogen
 
-Hydrogen 2026.10 is a **library of server handlers and client stores**, not a framework. Your app owns the request lifecycle in `server.ts` and calls into Hydrogen where it needs Shopify. React Router 7 renders the app.
+Hydrogen 2026.10 is a **library of server handlers and client stores**, not a framework. Your app owns the request lifecycle in `server.ts` and calls into Hydrogen where it needs Shopify. React Router renders the app: 8 in Pilot since 2026.12.8, 7 in themes made before that.
 
 Imports come from `@shopify/hydrogen` (server handlers, `gql`, `Cache`, types), `@shopify/hydrogen/react` (client stores and components such as `createCartComponents`, `ShopifyScripts`, `ShopPayButton`), `@shopify/hydrogen/customer-account` and `@shopify/hydrogen/vite`.
 
@@ -17,7 +17,7 @@ Imports come from `@shopify/hydrogen` (server handlers, `gql`, `Cache`, types), 
 npx @shopify/hydrogen skills sync   # copies them to .agents/skills/ and .claude/skills/
 ```
 
-Re-run the sync after every `@shopify/hydrogen` upgrade, and don't edit the copies. Prefix `dev` with `hydrogen skills check --mode=warn` so a stale copy prints the resync command. Every API in this skill is checked against **2026.10.3**; if the installed version differs, trust `node_modules/@shopify/hydrogen` and its synced skills.
+Re-run the sync after every `@shopify/hydrogen` upgrade, and don't edit the copies. Prefix `dev` with `hydrogen skills check --mode=warn` so a stale copy prints the resync command. Every API in this skill is checked against **2026.10.5**. Later 2026.10.x releases keep these names; a project on an older one lacks what [05-storefront-contracts.md](references/05-storefront-contracts.md#added-after-2026103) lists as added since. When in doubt, trust `node_modules/@shopify/hydrogen` and its synced skills.
 
 ## Live Documentation
 
@@ -51,7 +51,7 @@ For offline/cached reference, see the [references/](#references) folder below.
 `createHydrogenContext()` and Hydrogen's `createRequestHandler` are gone. A module-format fetch handler composes:
 
 1. `createAppContext()` — your own function building the session, the request-scoped storefront client, the customer account wrapper and any CMS client (Weaverse).
-2. `handleShopifyRoutes({ request, requestContext, sessionManager, storefrontClient, routeTemplates, handlers })` — answers the paths Hydrogen owns (`/api/cart`, `/api/predictive-search`, the Storefront API proxy, `/checkout`, cart and `/buy` permalinks, the AJAX cart, `/.well-known/ucp`, `/api/mcp`, `/api/ucp/mcp`, `?variant=` links, `/account/login|authorize|refresh|logout`). Returns a `Promise<Response>` or `null`; check it without `await`. Call it for every request; never whitelist its paths.
+2. `handleShopifyRoutes({ request, requestContext, sessionManager, storefrontClient, routeTemplates, handlers })` — answers the paths Hydrogen owns (`/api/cart`, `/api/predictive-search`, the Storefront API proxy, `/checkout`, cart and `/buy` permalinks, `/discount/{code}` links, the AJAX cart, `/.well-known/ucp`, `/api/mcp`, `/api/ucp/mcp`, `?variant=` links, `/account/login|authorize|refresh|logout`). Returns a `Promise<Response>` or `null`; check it without `await`. Call it for every request; never whitelist its paths.
 3. React Router's `createRequestHandler(serverBuild, mode)` with the app context copied onto a `RouterContextProvider`.
 4. Session commit, then `requestContext.applyResponseHeaders(response.headers)`.
 5. On a 404, `handleShopifyRedirects({ request, storefrontClient, routeTemplates })` for Shopify URL redirects.
@@ -66,7 +66,7 @@ Shopify's React Router template runs the same phases in a root-route `middleware
 
 ### Locale
 
-`i18n` is a module-scope `defineShopifyI18n({ defaultLocale, routing: { type: "pathname", locales } })` definition. The request's market is `storefront.locale` (`{ language, country, pathPrefix, ... }`). `storefront.i18n`, a fixed `{ language, country, pathPrefix }` passed as `i18n`, and `I18nConfig` are deprecated in 2026.10.3. Pass `locale` to `createShopifyRequestContext` only when the URL can't tell the market (Pilot does, for unprefixed Hydrogen endpoints).
+`i18n` is a module-scope `defineShopifyI18n({ defaultLocale, routing: { type: "pathname", locales } })` definition. The request's market is `storefront.locale` (`{ language, country, pathPrefix, ... }`). `storefront.i18n`, a fixed `{ language, country, pathPrefix }` passed as `i18n`, and `I18nConfig` are deprecated. Pass `locale` to `createShopifyRequestContext` only when the URL can't tell the market (Pilot does, for unprefixed Hydrogen endpoints).
 
 ### Queries
 
@@ -108,7 +108,7 @@ There is **no default cache**. Pass `cache` on every query: `Cache({...})`, `Cac
 
 ### Content Security Policy
 
-`createContentSecurityPolicy({ shop, nonce, directives })`, `getShopifyCspDirectives()` and `getShopifyScriptHashes()` are back in 2026.10.3 as framework-neutral functions (no `NonceProvider`/`useNonce`). Pilot calls `createContentSecurityPolicy({ nonce: false, ... })` with `'unsafe-inline'` scripts in `entry.server.tsx`, so the document stays full-page cacheable, and sends the header report-only.
+`createContentSecurityPolicy({ shop, nonce, directives })`, `getShopifyCspDirectives()` and `getShopifyScriptHashes()` are framework-neutral functions since 2026.10.3 (no `NonceProvider`/`useNonce`). Pilot calls `createContentSecurityPolicy({ nonce: false, ... })` with `'unsafe-inline'` scripts in `entry.server.tsx`, so the document stays full-page cacheable, and sends the header report-only.
 
 ### Removed helpers (port them locally)
 
@@ -125,7 +125,7 @@ There is **no default cache**. Pass `cache` on every query: `Cache({...})`, `Cac
 
 ### Tooling
 
-`vite dev`, `react-router build`, `vite preview`; Vite plugins `localHttps()` (`@shopify/hydrogen/vite`) and `...oxygen()` (`@shopify/mini-oxygen/vite`), no `hydrogen()` plugin; no React Router preset; deploy with `shopify hydrogen deploy --assets-dir dist/client --worker-dir dist/server`.
+`vite dev`, `react-router build`, `vite preview`; Vite plugins `localHttps()` (`@shopify/hydrogen/vite`) and `...oxygen()` (`@shopify/mini-oxygen/vite`), no `hydrogen()` plugin; no React Router preset. On React Router 8 the Worker entry `./server.ts` is the `environments.ssr` build input ([01-setup.md](references/01-setup.md#build-configuration)). Deploy with `shopify hydrogen deploy --assets-dir dist/client --worker-dir dist/server`.
 
 ---
 

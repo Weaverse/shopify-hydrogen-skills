@@ -48,6 +48,8 @@ const CART_FRAGMENT = gql(`
 export const cartHandlers = createCartServerHandlers({ fragment: CART_FRAGMENT });
 ```
 
+A store with Customer Accounts passes its `customerSession` as well, and hands the result to `createCustomerAccountServerHandlers({ cartServerHandlers })`, so sign-in and sign-out attach and detach the cart's customer. Pilot's `getCartHandlers(env)` (`app/.server/customer-account.ts`) returns the right one of the two for `server.ts`.
+
 `CartCost.totalDutyAmount` and `totalTaxAmount` are no longer populated; `hydrogen gql check --fail-on-warn` fails on deprecated fields.
 
 ## Client Store
@@ -159,11 +161,11 @@ refresh();
 
 Hydrogen's handlers don't cover everything. Build extra endpoints with `createShopifyRouteHandler(path, method, handler)` and register them **before** `cartHandlers` in `handleShopifyRoutes` (the first match wins). Pilot's `createPilotCartHandlers()` adds:
 
-- `POST /api/cart` that moves the cart into the request's market and onto the signed-in customer, drops a `cart` cookie whose cart no longer exists, then delegates to `cartHandlers.post({ ...context, request })`.
+- `POST /api/cart` that moves the cart into the request's market and onto the signed-in customer, drops a `cart` cookie whose cart no longer exists, then delegates to the `post` of the Hydrogen handlers it got as `hydrogenCartHandlers`.
 - `POST /api/cart/buyer-identity` for the country selector.
 - `POST /api/cart/gift-cards` to add or remove gift cards.
 
-Pilot keeps `/cart/:lines` permalinks (without a `payment` param), `/discount/:code` and `/cart/checkout` as React Router routes. Hydrogen answers permalinks with `payment` (Shop Pay). `getCartId(request)` from `@shopify/hydrogen` reads the cart cookie.
+Pilot keeps `/cart/:lines` permalinks (without a `payment` param) and `/cart/checkout` as React Router routes. Hydrogen answers permalinks with `payment` (Shop Pay) and, since 2026.10.5, discount links (`/discount/{code}`, also under a market prefix): delete an app's own `/discount/:code` route when you upgrade. `getCartId(request)` from `@shopify/hydrogen` reads the `cart` cookie; it no longer reads a `cartId` search parameter (2026.10.4).
 
 `/api/*` handler paths are never market-prefixed. Pilot resolves their market from the same-origin `Referer`.
 

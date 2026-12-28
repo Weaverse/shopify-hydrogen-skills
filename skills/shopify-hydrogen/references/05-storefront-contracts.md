@@ -1,8 +1,25 @@
 # Storefront Contracts: Routes, Agents, Actions, Locale and CSP
 
-What a Hydrogen 2026.10 storefront must expose to Shopify, apps and agents, as `@shopify/hydrogen` **2026.10.3** ships it and [Pilot](https://github.com/Weaverse/pilot) `main` implements it. For the Next.js version of the same contracts, see the `weaverse-nextjs` skill.
+What a Hydrogen 2026.10 storefront must expose to Shopify, apps and agents, as `@shopify/hydrogen` **2026.10.5** ships it and [Pilot](https://github.com/Weaverse/pilot) `main` implements it. For the Next.js version of the same contracts, see the `weaverse-nextjs` skill.
 
-Shopify's guides: [Request handlers](https://shopify.dev/docs/storefronts/hydrogen/request-handlers), [Routing](https://shopify.dev/docs/storefronts/hydrogen/routing), [Cart drawer](https://shopify.dev/docs/storefronts/hydrogen/cart/cart-drawer), [Analytics and consent](https://shopify.dev/docs/storefronts/hydrogen/analytics), [Markets](https://shopify.dev/docs/storefronts/hydrogen/markets), [Oxygen runtime](https://shopify.dev/docs/storefronts/hydrogen/deploy/oxygen/runtime), [Production checklist](https://shopify.dev/docs/storefronts/hydrogen/production-checklist). shopify.dev does not cover the 2026.10.3 CSP and `defineShopifyI18n` APIs yet; for those, read the packaged skills (below) and the [2026.10.3 release notes](https://github.com/Shopify/hydrogen/releases/tag/%40shopify/hydrogen%402026.10.3).
+Shopify's guides: [Request handlers](https://shopify.dev/docs/storefronts/hydrogen/request-handlers), [Routing](https://shopify.dev/docs/storefronts/hydrogen/routing), [Cart drawer](https://shopify.dev/docs/storefronts/hydrogen/cart/cart-drawer), [Analytics and consent](https://shopify.dev/docs/storefronts/hydrogen/analytics), [Markets](https://shopify.dev/docs/storefronts/hydrogen/markets), [Oxygen runtime](https://shopify.dev/docs/storefronts/hydrogen/deploy/oxygen/runtime), [Production checklist](https://shopify.dev/docs/storefronts/hydrogen/production-checklist). shopify.dev lags the package; for the newest APIs, read the packaged skills (below) and the release notes of [2026.10.3](https://github.com/Shopify/hydrogen/releases/tag/%40shopify/hydrogen%402026.10.3), [2026.10.4](https://github.com/Shopify/hydrogen/releases/tag/%40shopify/hydrogen%402026.10.4) and [2026.10.5](https://github.com/Shopify/hydrogen/releases/tag/%40shopify/hydrogen%402026.10.5).
+
+## Added After 2026.10.3
+
+Check the installed version before you use one of these:
+
+| Since | API |
+|-------|-----|
+| 2026.10.4 | `ProductView` and `CollectionView` (`@shopify/hydrogen/react`) send Shopify's `shopify:product:view` and `shopify:collection:view` events; Hydrogen doesn't send them on its own |
+| 2026.10.4 | `getHtmlLang(language)`: the tag for `<html lang>` (`PT_BR` → `pt-BR`, `ZH_TW` → `zh-Hant`) |
+| 2026.10.4 | `LocaleProvider` and `useLocale`: cart and predictive search requests carry the page's market prefix. Pilot doesn't use them; it reads the market from the `Referer` |
+| 2026.10.4 | `withStorefrontRateLimit(loader)`: a rate-limited React Router loader answers `429` instead of `500` |
+| 2026.10.4 | `ShopifyAccount` with `<ShopifyScripts account />`, and `GET /account/widget-data` from the Customer Account handlers |
+| 2026.10.5 | `/discount/{code}` links are answered when `createCartServerHandlers()` is registered |
+| 2026.10.5 | `createAppProxyServerHandlers({ prefixes })`: forwards app proxy URLs (`/apps/*`, `/a/*`, `/community/*`, `/tools/*`) to the store. Opt-in |
+| 2026.10.5 | `getStandardRoute(routeTemplates, 'product', { productHandle }, { pathPrefix })`: the URL of a standard route |
+| 2026.10.5 | `CollectionProvider` sends the collection events itself when `data` has `id` and `productsCount`; it also supports search pages |
+| 2026.10.5 | `graphql()` streams `@defer`; a query with `@defer` can't pass a `cache` |
 
 ## Hydrogen's Packaged Skills
 
@@ -23,10 +40,11 @@ npx @shopify/hydrogen skills check  # exits non-zero when the copies are stale (
 
 | Path | What answers it |
 |------|-----------------|
-| `/api/{version}/graphql.json`, `/__shopify/*` | Storefront API and Shopify API proxies for browser scripts |
+| `/api/{version}/graphql.json`, `/__shopify/*` | Storefront API and Shopify API proxies for browser scripts; `/__shopify/hydrogen/manifest.json` publishes the routes and locales (2026.10.4) |
 | `/checkout` | Redirect to the current cart's checkout, or `/` without a cart |
 | `/cart/{variantId}:{qty}` | Cart permalinks (default `payment=shop_pay`; an incoming `payment` overrides it) |
 | `/buy/{itemId}:{qty}` | UCP buy permalinks for agentic commerce (`303` to the store's domain) |
+| `/discount/{code}` | Applies the code to the cart and redirects to `redirect`/`return_to` (2026.10.5; needs the cart handlers) |
 | `/cart.js`, `/cart/add.js`, `/cart/update.js`, `/cart/change.js`, `/cart/clear.js` | AJAX cart proxy that theme apps call |
 | `/api/mcp`, `/api/ucp/mcp` | The storefront's MCP endpoints for agents (`/api/ucp/mcp` is `POST` only) |
 | `GET`/`HEAD /.well-known/ucp` | Shopify's UCP business profile (public cache, no shopper cookies) |
@@ -40,7 +58,7 @@ npx @shopify/hydrogen skills check  # exits non-zero when the copies are stale (
 Rules:
 
 - Call `handleShopifyRoutes()` for **every** request and let it return `null`. Never whitelist its paths: Hydrogen adds handlers between releases.
-- Registered handlers match with the locale prefix stripped (`/fr-ca/api/cart` reaches `/api/cart`). The built-in paths above are matched unprefixed: `/fr-ca/buy/...` is a `404` in Pilot, so share `/buy/...` links without a market prefix.
+- Registered handlers match with the locale prefix stripped (`/fr-ca/api/cart` reaches `/api/cart`). The built-in paths above are matched unprefixed: `/fr-ca/buy/...` is a `404` in Pilot, so share `/buy/...` links without a market prefix. Discount links are the exception: `/fr-ca/discount/{code}` applies the code in that market.
 - **On Oxygen**, Shopify answers `/.well-known/ucp`, `/api/mcp`, `/api/ucp/mcp` and the Apple Pay file before the request reaches the Worker. MiniOxygen does not, so locally `handleShopifyRoutes()` answers them. Any other host (Vercel, Node, Workers) depends on `handleShopifyRoutes()` alone.
 - `robots.txt` disallows `/checkout`, `/buy/`, `/api/`, `/__shopify`, `/admin` and the cart paths, and keeps `/.well-known/` reachable (Pilot: `app/routes/seo/robots.ts`; Hydrogen's `hydrogen-robots-txt` skill has the reasons).
 - Pilot intercepts one of them on purpose: a cart permalink **without** `payment` goes to its own `/cart/:lines` route (market-aware cart, `?discount=`, attribution); with `payment` (the Shop Pay button) it stays Hydrogen's. Copy that pattern only if you need the same behavior.
@@ -78,7 +96,7 @@ export const routeTemplates = defineShopifyRouteTemplates({
 });
 ```
 
-`createShopifyRouteTemplates` is the deprecated 2026.10.0-2 name of the same function. Pass the **same** object to `handleShopifyRoutes`, `handleShopifyRedirects` and `ShopifyScripts`.
+`createShopifyRouteTemplates` is the deprecated 2026.10.0-2 name of the same function. Since 2026.10.5 the result holds every standard route, with Shopify's default path for the ones you leave out. Pass the **same** object to `handleShopifyRoutes`, `handleShopifyRedirects` and `ShopifyScripts`.
 
 ```tsx
 // app/root.tsx (Pilot, trimmed): first thing in <head>
@@ -134,7 +152,7 @@ Keep the header cart link a real `<a href="/cart">` (it works without JavaScript
 
 ## Locale: `defineShopifyI18n`
 
-2026.10.3 replaces the fixed per-request `i18n` object with a module-scope definition. `createShopifyRequestContext({ request, i18n })` matches the locale from the URL; the resolved market is `requestContext.locale` / `storefront.locale` (`{ language, country, pathPrefix, ... }`). `storefront.i18n`, a fixed `{ language, country, pathPrefix }` as `i18n`, and the `I18nConfig` type are deprecated.
+Since 2026.10.3 a module-scope definition replaces the fixed per-request `i18n` object. `createShopifyRequestContext({ request, i18n })` matches the locale from the URL; the resolved market is `requestContext.locale` / `storefront.locale` (`{ language, country, pathPrefix, ... }`). `storefront.i18n`, a fixed `{ language, country, pathPrefix }` as `i18n`, and the `I18nConfig` type are deprecated.
 
 ```ts
 // app/utils/locale.ts (Pilot, trimmed)
@@ -159,7 +177,7 @@ export const i18n = defineShopifyI18n({
 
 ## Content Security Policy
 
-2026.10.3 brings the CSP helpers back as framework-neutral functions in `@shopify/hydrogen`: `createContentSecurityPolicy`, `getShopifyCspDirectives` and `getShopifyScriptHashes`. They are not the classic API: no `NonceProvider`, `useNonce` or `Script`, and directives sit under `directives`.
+Since 2026.10.3 the CSP helpers are framework-neutral functions in `@shopify/hydrogen`: `createContentSecurityPolicy`, `getShopifyCspDirectives` and `getShopifyScriptHashes`. They are not the classic API: no `NonceProvider`, `useNonce` or `Script`, and directives sit under `directives`.
 
 ```ts
 const csp = createContentSecurityPolicy({
@@ -172,7 +190,7 @@ csp.nonce; // string in nonce mode, undefined with nonce: false
 csp.applyResponseHeaders(headers); // sets Content-Security-Policy; in nonce mode also private, no-store
 ```
 
-Defaults: `default-src 'self'`; scripts from `'self'` and `cdn.shopify.com`; inline styles allowed; images, fonts and media from `'self'` and `cdn.shopify.com` (images also `data:`); Shopify frame and connect origins plus the shop and checkout domains; `object-src 'none'`, `script-src-attr 'none'`, `frame-ancestors 'none'`. A `defaultSrc` customization no longer covers images, media, fonts or frames: extend each directive.
+Defaults: `default-src 'self'` (since 2026.10.5 also Shopify's `standard-events.js`); scripts from `'self'` and `cdn.shopify.com`; inline styles allowed; images, fonts and media from `'self'` and `cdn.shopify.com` (images also `data:`); Shopify frame and connect origins plus the shop and checkout domains; `object-src 'none'`, `script-src-attr 'none'`, `frame-ancestors 'none'`. A `defaultSrc` customization no longer covers images, media, fonts or frames: extend each directive.
 
 Choose one of three modes:
 
@@ -207,7 +225,7 @@ In nonce mode, pass `csp.nonce` to `renderToReadableStream`, `ServerRouter`, `Sc
 
 ## `server.ts` vs Shopify's Root-Middleware Template
 
-Shopify's React Router template and Hydrogen's skills wire the request lifecycle in a `middleware` export on the root route (`future.v8_middleware: true`): the middleware creates the request context and client, calls `handleShopifyRoutes()`, stores the client with `context.set()`, calls `next()`, runs `handleShopifyRedirects()` on a `404`, then applies the response headers. A final splat route makes unknown paths reach it.
+Shopify's React Router template and Hydrogen's skills wire the request lifecycle in a `middleware` export on the root route (always available in React Router 8; `future.v8_middleware: true` on 7): the middleware creates the request context and client, calls `handleShopifyRoutes()`, stores the client with `context.set()`, calls `next()`, runs `handleShopifyRedirects()` on a `404`, then applies the response headers. A final splat route makes unknown paths reach it.
 
 Pilot does the same work in the Oxygen Worker entry (`server.ts`) before React Router runs. The phases map one to one:
 
@@ -220,7 +238,7 @@ Pilot does the same work in the Oxygen Worker entry (`server.ts`) before React R
 | Redirects after 404 | `handleShopifyRedirects()` | Same, through `marketAwareRedirect()` (delocalized lookup, `.data` navigations) and skipped for unsupported markets |
 | Response headers | `requestContext.applyResponseHeaders()` | Session commit, then `applyResponseHeaders()` |
 
-Why Pilot keeps `server.ts`: it needs the session and market before any route runs (Hydrogen-owned endpoints are unprefixed), it intercepts cart permalinks, and its redirect lookup is market-aware. Pilot still enables `v8_middleware` and uses route middleware for the market guard on resource routes. When a Hydrogen skill or doc shows the root-middleware shape, apply its rules inside `server.ts` instead; don't add a second `handleShopifyRoutes()` call in root middleware.
+Why Pilot keeps `server.ts`: it needs the session and market before any route runs (Hydrogen-owned endpoints are unprefixed), it intercepts cart permalinks, and its redirect lookup is market-aware. Pilot does use route middleware, for the market guard on resource routes. When a Hydrogen skill or doc shows the root-middleware shape, apply its rules inside `server.ts` instead; don't add a second `handleShopifyRoutes()` call in root middleware.
 
 ## Production Checklist
 
