@@ -50,6 +50,7 @@ skills/
       check_pilot_updates.mjs      # Version check script
   weaverse-integration/            # Integrate into existing Hydrogen projects
     SKILL.md                       # Full 6-phase integration guide
+    references/                    # The same on classic Hydrogen with Weaverse 5
   cloning-websites-to-weaverse/    # Clone reference sites into Weaverse pages
     SKILL.md
   figma-to-weaverse/               # Build Weaverse sections from a Figma design
@@ -131,7 +132,7 @@ All scripts use Node.js built-ins only (no dependencies needed). Require Node.js
 
 **Rule:** Never write API docs from memory or training data. Use the scripts to fetch authoritative content.
 
-**Hydrogen version.** The skills describe `@shopify/hydrogen` 2026.10.3. Every Hydrogen API they name must exist in the released package (check `node_modules/@shopify/hydrogen/dist/**/*.d.mts`); don't document features that are only on Hydrogen's `main` branch. shopify.dev lags the package (it has no 2026.10.3 CSP or `defineShopifyI18n` pages yet), so the packaged skills (`npx @shopify/hydrogen skills sync`) and the release notes are the fallback. Old `shopify.dev/docs/storefronts/headless/hydrogen/*` links redirect to Legacy Hydrogen docs; link the `/docs/storefronts/hydrogen/*` pages instead, and say so when only a legacy page exists.
+**Hydrogen version.** The skills describe `@shopify/hydrogen` 2026.10.5. Every Hydrogen API they name must exist in the released package (check `node_modules/@shopify/hydrogen/dist/**/*.d.mts`); don't document features that are only on Hydrogen's `main` branch. shopify.dev lags the package (it has no 2026.10.3 CSP or `defineShopifyI18n` pages yet), so the packaged skills (`npx @shopify/hydrogen skills sync`) and the release notes are the fallback. Old `shopify.dev/docs/storefronts/headless/hydrogen/*` links redirect to Legacy Hydrogen docs; link the `/docs/storefronts/hydrogen/*` pages instead, and say so when only a legacy page exists.
 
 ## Skill File Format
 

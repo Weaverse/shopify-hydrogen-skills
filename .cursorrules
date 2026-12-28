@@ -7,7 +7,7 @@ description: "Skills for building, upgrading, and maintaining Shopify Hydrogen s
 
 Agent skills for working with Shopify Hydrogen storefronts — covering core framework patterns, Weaverse CMS integration, feature cookbooks, and upgrade guides.
 
-Skills target Hydrogen 2026.10 (2026.10.3) and `@weaverse/hydrogen` 6 (imports from `@weaverse/hydrogen/react-router`, or `@weaverse/hydrogen/next` for Next.js); classic Hydrogen and Weaverse 5 appear only in upgrade and migration guides.
+Skills target Hydrogen 2026.10 (2026.10.5), React Router 8 and 7, and `@weaverse/hydrogen` 6 (imports from `@weaverse/hydrogen/react-router`, or `@weaverse/hydrogen/next` for Next.js); classic Hydrogen and Weaverse 5 appear only in the upgrade and migration guides and in `weaverse-integration`.
 
 In a Hydrogen 2026.10 project, also sync Hydrogen's own version-matched skills with `npx @shopify/hydrogen skills sync` and re-run it after every `@shopify/hydrogen` upgrade.
 
@@ -62,7 +62,7 @@ Use these when you need the latest API references, not the offline references.
 
 ## About Shopify Hydrogen
 
-Hydrogen 2026.10 is a framework-agnostic library of server handlers and client stores for Shopify storefronts. The app owns the request lifecycle: React Router 7 themes (Pilot) compose it in `server.ts`, Next.js themes (Forward) in `proxy.ts`.
+Hydrogen 2026.10 is a framework-agnostic library of server handlers and client stores for Shopify storefronts. The app owns the request lifecycle: React Router themes (Pilot) compose it in `server.ts`, Next.js themes (Forward) in `proxy.ts`.
 
 Key packages:
 - `@shopify/hydrogen` — request handlers (`handleShopifyRoutes`, `handleShopifyRedirects`), Storefront client, `gql`, `Cache`, cart and predictive search handlers, `defineShopifyI18n`, `createContentSecurityPolicy`
