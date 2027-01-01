@@ -28,14 +28,14 @@ theme keys the JSON generator accepts (see
 
 | Figma variable kind | Weaverse theme key(s) |
 |---------------------|------------------------|
-| Primary / brand color | `colorPrimary`, `buttonPrimaryBg` |
-| Text / foreground color | `colorText`, `colorForeground`, `buttonPrimaryColor` |
+| Primary / brand color | `buttonPrimaryBg` |
+| Text / foreground color | `colorText`, `buttonPrimaryColor` |
 | Background / surface color | `colorBackground`, `headerBgColor`, `footerBgColor` |
 | Border / divider color | `colorLine`, `colorLineSubtle` |
 | Muted / subtle text | `colorTextSubtle` |
 | Body font size | `bodyBaseSize`, `bodyBaseLineHeight`, `bodyBaseSpacing` |
 | Heading scale (H1) | `h1BaseSize`, `headingBaseLineHeight`, `headingBaseSpacing` |
-| Corner radius | `btnCornerRadius`, `pcardBorderRadius` |
+| Corner radius | `radiusBase` |
 | Container / max width | `pageWidth`, `headerWidth`, `footerWidth` |
 
 Only set theme keys you can back with an actual Figma variable or a clear value

@@ -12,14 +12,14 @@ Safely upgrade a Weaverse Pilot theme from its current version to a newer releas
 - Theme repo: https://github.com/Weaverse/pilot
 - Releases: https://github.com/Weaverse/pilot/releases
 - Package name: `@weaverse/pilot`
-- Versioning: `YYYY.M.D` (e.g., `2026.11.7`). Older: semver (`v8.1.0`)
+- Versioning: `YYYY.M.D` (e.g., `2026.12.29`). Older: semver (`v8.1.0`)
 - Platform boundary: `v2026.11.7` is the first Pilot release on Hydrogen 2026.10 and `@weaverse/hydrogen` 6. `v2026.10.4` is the last release on classic Hydrogen (2026.4) and `@weaverse/hydrogen` 5. See [Crossing the Hydrogen 2026.10 boundary](#crossing-the-hydrogen-202610-boundary).
 
 ## Quick Check
 
 ```bash
 node skills/theme-update/scripts/check_pilot_updates.mjs
-node skills/theme-update/scripts/check_pilot_updates.mjs --target v2026.11.7
+node skills/theme-update/scripts/check_pilot_updates.mjs --target v2026.12.29
 ```
 
 ---
@@ -46,6 +46,8 @@ curl -s "https://api.github.com/repos/Weaverse/pilot/releases?per_page=50"
    - Summary of key changes (features, fixes, breaking changes)
 
 **If already on latest → stop here and tell the user.**
+
+**If the target is `v2026.12.23` or later → also read [Steps for 2026.12.23 and 2026.12.29](#steps-for-20261223-and-20261229).** One of them has to happen before the deploy.
 
 **If the range crosses `v2026.11.7` (current ≤ `v2026.10.4`) → read [Crossing the Hydrogen 2026.10 boundary](#crossing-the-hydrogen-202610-boundary) before planning.** A file-by-file merge across that release is not practical.
 
@@ -299,6 +301,28 @@ Weaverse content (pages, theme settings, translations) is not affected by the up
 Pilot `v2026.11.13` ([Weaverse/pilot#228](https://github.com/Weaverse/pilot/pull/228)) then moved to `@shopify/hydrogen` 2026.10.3: `app/utils/csp.ts` and `useNonce` are gone (the CSP comes from Hydrogen's `createContentSecurityPolicy` plus `getWeaverseStudioCspDirectives`), and markets use `defineShopifyI18n` with `storefront.locale`. A fork with custom CSP sources or `storefront.i18n` reads needs those moved by hand; [`upgrade-2026.10.2-to-2026.10.3.md`](../hydrogen-upgrades/references/upgrade-2026.10.2-to-2026.10.3.md) lists the steps. Stores also register `<origin>/account/signed-out` as a Customer Account logout URI.
 
 Pilot [`v2026.12.8`](https://github.com/Weaverse/pilot/releases/tag/v2026.12.8) moved to React Router 8 and builds the Oxygen Worker with the Vite Environment API. A fork has to move by hand whatever reads `data` in a route's `meta` (now `loaderData`) and every customized option in `vite.config.ts`, and Node.js 22 needs 22.22 or later; [`upgrade-2026.10.3-to-2026.10.5.md`](../hydrogen-upgrades/references/upgrade-2026.10.3-to-2026.10.5.md) lists the steps.
+
+## Steps for 2026.12.23 and 2026.12.29
+
+What a fork has to do by hand. Do 2026.12.23 first when the update crosses both.
+
+### [`v2026.12.23`](https://github.com/Weaverse/pilot/releases/tag/v2026.12.23)
+
+1. **Publish the store's text before you deploy.** Badge, quick shop, footer and announcement bar text is read only from translations. Text that exists only in the old theme settings disappears and Pilot's default shows instead, including a demo email, address and copyright in the footer. This concerns forks that used Pilot before `v2026.9.7`, and any fork that changed "Quick shop button text". Ask the user to enter and publish the text in Studio's Translation Manager; Pilot's [guide](https://github.com/Weaverse/pilot/blob/main/.guides/theme-upgrades/move-theme-text-to-translation-manager.md) maps every old setting to its translation key.
+2. In customized components, replace `useLegacyThemeText()` with `useTranslation()` from `@weaverse/hydrogen/react-router`: `themeText("footer.storeEmail")` becomes `t("footer.storeEmail")`. The hook and `app/utils/legacy-theme-text.ts` are gone.
+3. Move option names the fork added to the `OPTIONS_AS_*` lists from `app/components/product/product-option-values.tsx` to `app/utils/product.ts`.
+4. Remove the Hotspots `description` and Blogs `layout` props where the fork's code reads them.
+5. Check the collection page on a phone: the filter drawer now follows the page's filter settings instead of the defaults. In "Display as button for", write whole filter names (`Size` no longer matches `Shoe Size`).
+
+### [`v2026.12.29`](https://github.com/Weaverse/pilot/releases/tag/v2026.12.29)
+
+1. Add `"**/.server/**/*"` to `include` in `tsconfig.json`. Without it, `npm run build` with Vite+ 1.11.1 can't resolve `~/` imports in `app/.server/`.
+2. Pass `id` and `productsCount` to `CollectionBrowseProvider`, and drop `productsCount` from `CollectionView`. Remove Hydrogen's own `CollectionView` from a page that has the provider, or the view event is sent twice.
+3. Delete `app/routes/others/discount-code.tsx`. Hydrogen answers `/discount/{code}` before React Router, so a customized copy no longer runs. A link now adds its code to those in the cart instead of replacing them.
+4. **From `v2026.12.8` or `v2026.12.23`:** take the change in `app/components/product-grid/collection-browse.tsx`, also when the fork customized that file. Without it, collection pages and `/products` ignore the first sort or filter parameter in the URL.
+5. Run one `vp dev` per project: stop `npm run dev` before `npm run dev:https`.
+6. Tell the user that page view counts can drop: `shopify:page:view` no longer fires when only the variant, filter, sort or page changes.
+7. Optional: list the app proxy prefixes the store's apps use (`/apps/*`, `/a/*`, `/community/*`, `/tools/*`) in `app/utils/app-proxy-config.ts`. They are off by default.
 
 ## SDK-Only Bumps (`@weaverse/hydrogen`)
 

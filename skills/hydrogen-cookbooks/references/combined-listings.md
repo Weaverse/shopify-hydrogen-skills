@@ -160,10 +160,10 @@ A parent product isn't purchasable: shoppers pick a child product through the va
  import { useSelectedVariant } from "~/components/product/product-form";
  import type { loader as productRouteLoader } from "~/routes/products/product";
 +import { isCombinedListing } from "~/utils/combined-listings";
+ import { elementAttributes } from "~/utils/element-attributes";
  import { useProductQuantity } from "../product-quantity-selector";
  import { StickyATCBar } from "./sticky-atc-bar";
- import { useATCVisibilityStore } from "./store";
-@@ -57,6 +58,12 @@ export default function ProductATCButtons(props: ProductATCButtonsProps) {
+@@ -78,6 +79,12 @@ export default function ProductATCButtons(props: ProductATCButtonsProps) {
  
    const selectedVariant = useSelectedVariant(product);
  
@@ -186,10 +186,10 @@ A parent product isn't purchasable: shoppers pick a child product through the va
  import { Quantity } from "~/components/product/quantity";
  import type { loader as productRouteLoader } from "~/routes/products/product";
 +import { isCombinedListing } from "~/utils/combined-listings";
+ import { elementAttributes } from "~/utils/element-attributes";
  
  /**
-  * The quantity chosen on the product page, and the product it belongs to.
-@@ -75,7 +76,7 @@ export default function ProductQuantitySelector(
+@@ -76,7 +77,7 @@ export default function ProductQuantitySelector(
    const { product } = useLoaderData<typeof productRouteLoader>();
    const { quantity, setQuantity } = useProductQuantity(product?.id);
  
@@ -205,7 +205,7 @@ A parent has no variant of its own, so no option value should look selected and 
 #### File: app/components/product/product-option-values.tsx
 
 ```diff
-@@ -12,6 +12,7 @@ import {
+@@ -13,6 +13,7 @@ import {
  import { ShopifyImage } from "~/components/shopify-image";
  import { Tooltip, TooltipContent, TooltipTrigger } from "~/components/tooltip";
  import { cn } from "~/utils/cn";
@@ -213,7 +213,7 @@ A parent has no variant of its own, so no option value should look selected and 
  import { localizePath, resolveLocale } from "~/utils/locale";
  import { isLightColor, isValidColor } from "~/utils/misc";
  import {
-@@ -263,7 +264,9 @@ function getOptionValueAppearance(
+@@ -267,7 +268,9 @@ function getOptionValueAppearance(
    optionName: string,
    value: OptionValueState,
  ): { className: string; label?: string; children: ReactNode } {
@@ -268,10 +268,10 @@ A parent has no variant of its own, so no option value should look selected and 
  import type { loader as productRouteLoader } from "~/routes/products/product";
  import { cn } from "~/utils/cn";
 +import { isCombinedListing } from "~/utils/combined-listings";
+ import { elementAttributes } from "~/utils/element-attributes";
  
  interface ProductMediaComponentProps
-   extends
-@@ -40,7 +41,23 @@ export default function ProductMediaComponent(
+@@ -41,7 +42,23 @@ export default function ProductMediaComponent(
    const ownsImageExpand = usePdpMediaOwnsImageExpand();
  
    const selectedVariant = useSelectedVariant(product);
@@ -308,17 +308,17 @@ A parent has no variant of its own, so no option value should look selected and 
  import { VariantPrices } from "~/components/product/variant-prices";
  import type { loader as productRouteLoader } from "~/routes/products/product";
 +import { isCombinedListing } from "~/utils/combined-listings";
+ import { elementAttributes } from "~/utils/element-attributes";
  
  interface ProductPricesProps extends WeaverseComponentProps {
-   showCompareAtPrice: boolean;
-@@ -16,6 +17,28 @@ export default function ProductPrices(props: ProductPricesProps) {
+@@ -17,6 +18,28 @@ export default function ProductPrices(props: ProductPricesProps) {
    const { product } = useLoaderData<typeof productRouteLoader>();
    const selectedVariant = useSelectedVariant(product);
  
 +  if (isCombinedListing(product)) {
 +    const { minVariantPrice, maxVariantPrice } = product.priceRange;
 +    return (
-+      <div {...rest} className="flex gap-2 text-2xl/none">
++      <div {...elementAttributes(rest)} className="flex gap-2 text-2xl/none">
 +        <span className="flex gap-1">
 +          From
 +          <VariantPrices
@@ -338,29 +338,29 @@ A parent has no variant of its own, so no option value should look selected and 
 +  }
 +
    return (
-     <div {...rest}>
+     <div {...elementAttributes(rest)}>
        <VariantPrices
 ```
 
 #### File: app/components/product-card/index.tsx
 
 ```diff
-@@ -29,6 +29,7 @@ import type {
+@@ -30,6 +30,7 @@ import type {
  import { usePrefixPathWithLocale } from "~/hooks/use-prefix-path-with-locale";
  import JudgemeStarsRating from "~/sections/main-product/judgeme-stars-rating";
  import type { ThemeSettings } from "~/types/weaverse";
 +import { isCombinedListing } from "~/utils/combined-listings";
  import { calculateAspectRatio } from "~/utils/image";
+ import { withTrackingParams } from "~/utils/search-tracking";
  import { ProductCardOptions } from "./product-card-options";
- import { QuickShopTrigger } from "./quick-shop";
-@@ -280,10 +281,16 @@ export function ProductCard({
+@@ -297,10 +298,16 @@ export function ProductCard({
                {product.title}
              </RevealUnderline>
            </Link>
 -          {pcardShowLowestPrice ? (
 +          {pcardShowLowestPrice || isCombinedListing(product) ? (
              <div className="flex gap-1">
-               <span>From</span>
+               <span>{t("product.from")}</span>
                <Money withoutTrailingZeros data={minVariantPrice} />
 +              {isCombinedListing(product) && (
 +                <>
@@ -424,10 +424,10 @@ The product route calls it, and stops writing the variant's options into the par
 +  redirectIfCombinedListing,
 +  redirectIfHandleIsLocalized,
 +} from "~/.server/redirect";
+ import { selectRequestedVariant } from "~/.server/requested-variant";
  import { seoPayload } from "~/.server/seo";
  import {
-   type ProductFormData,
-@@ -18,6 +21,10 @@ import {
+@@ -19,6 +22,10 @@ import {
  import { ProductView } from "~/components/root/analytics-views";
  import { PRODUCT_QUERY } from "~/graphql/queries";
  import { CACHE_DEFAULT, routeHeaders } from "~/utils/cache";
@@ -438,17 +438,17 @@ The product route calls it, and stops writing the variant's options into the par
  import { localizePath, resolveLocale } from "~/utils/locale";
  import { rememberViewedProduct } from "~/utils/recently-viewed";
  import { seoMetaFromMatches } from "~/utils/seo";
-@@ -53,6 +60,9 @@ export async function loader({ params, request, context }: LoaderFunctionArgs) {
+@@ -58,6 +65,9 @@ export async function loader({ params, request, context }: LoaderFunctionArgs) {
      throw new Response("product", { status: 404 });
    }
-   redirectIfHandleIsLocalized(request, { handle, data: product });
+   redirectIfHandleIsLocalized(request, { handle, data: loadedProduct });
 +  if (COMBINED_LISTINGS_CONFIGS.redirectToFirstVariant) {
-+    redirectIfCombinedListing(request, product);
++    redirectIfCombinedListing(request, loadedProduct);
 +  }
  
-   // Use Hydrogen/Remix streaming for recommended products
-   const recommended = getRecommendedProducts(storefront, product.id);
-@@ -180,9 +190,12 @@ function ProductAnalytics({ product }: { product: ProductFormData }) {
+   const { product, isRequestedVariantMissing } = await selectRequestedVariant({
+     storefront,
+@@ -193,9 +203,12 @@ function ProductAnalytics({ product }: { product: ProductFormData }) {
   */
  function useSyncSelectionToUrl(product: ProductFormData) {
    const variant = product.selectedOrFirstAvailableVariant;
@@ -462,7 +462,7 @@ The product route calls it, and stops writing the variant's options into the par
        return;
      }
      const url = new URL(window.location.href);
-@@ -202,5 +215,5 @@ function useSyncSelectionToUrl(product: ProductFormData) {
+@@ -215,5 +228,5 @@ function useSyncSelectionToUrl(product: ProductFormData) {
        "",
        `${url.pathname}?${params}${url.hash}`,
      );
@@ -601,10 +601,10 @@ Collection product queries can't exclude a tag, so the collection grid drops par
  import { useProductGridStore } from "./store";
  
  interface ProductsLoadedOnScrollProps {
-@@ -31,11 +35,15 @@ export function ProductsLoadedOnScroll({
-   viewContext,
- }: ProductsLoadedOnScrollProps) {
-   const navigate = useNavigate();
+@@ -35,11 +39,15 @@ export function ProductsLoadedOnScroll({
+   // Loading the next page is a navigation too, so starting it while another one
+   // is on its way (a tapped product, a filter) would cancel that one.
+   const isIdle = useNavigation().state === "idle";
 +  // Collection queries can't exclude a tag, so parents are dropped here.
 +  const products = COMBINED_LISTINGS_CONFIGS.hideCombinedListingsFromProductList
 +    ? nodes.filter((product) => !isCombinedListing(product))
@@ -618,8 +618,8 @@ Collection product queries can't exclude a tag, so the collection grid drops par
 +  }, [products.length, setDisplayedCount]);
  
    useEffect(() => {
-     if (inView && hasNextPage) {
-@@ -58,7 +66,7 @@ export function ProductsLoadedOnScroll({
+     if (inView && hasNextPage && isIdle) {
+@@ -62,7 +70,7 @@ export function ProductsLoadedOnScroll({
        }
        className="grid w-full grid-cols-[repeat(auto-fill,minmax(min(var(--min-card-width),100%),1fr))]"
      >

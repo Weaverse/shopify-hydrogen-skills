@@ -151,7 +151,7 @@ const forwarded = request.headers.get("x-weaverse-forwarded") === "1";
 
 ```bash
 # 1. Customer calls Weaverse API (Studio UI in Phase 2; curl for now)
-curl -X POST https://builder.weaverse.io/api/webhook-forwards \
+curl -X POST https://studio.weaverse.io/api/webhook-forwards \
   -H "Authorization: Bearer ${WEAVERSE_API_KEY}" \
   -H "Content-Type: application/json" \
   -d '{

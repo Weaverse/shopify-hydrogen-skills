@@ -106,7 +106,9 @@ Deferred data returns a Promise. Consumers must use React 19's `use()` hook with
 ```tsx
 import { Suspense, use } from "react";
 
-function SwatchFilter({ swatchesPromise }) {
+type Swatches = Promise<{ label: string }>;
+
+function SwatchFilter({ swatchesPromise }: { swatchesPromise: Swatches }) {
   return (
     <Suspense fallback={<Skeleton />}>
       <SwatchContent promise={swatchesPromise} />
@@ -114,7 +116,7 @@ function SwatchFilter({ swatchesPromise }) {
   );
 }
 
-function SwatchContent({ promise }) {
+function SwatchContent({ promise }: { promise: Swatches }) {
   let data = use(promise);
   return <div>{data.label}</div>;
 }
@@ -123,7 +125,7 @@ function SwatchContent({ promise }) {
 When consuming deferred data, guard against `undefined` — the promise may not exist if the data source is disabled:
 
 ```tsx
-function SwatchFilter({ swatchesPromise }) {
+function SwatchFilter({ swatchesPromise }: { swatchesPromise?: Swatches }) {
   if (!swatchesPromise) return null;
   return (
     <Suspense fallback={<Skeleton />}>

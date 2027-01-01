@@ -90,8 +90,8 @@ Ask the user:
 
 > "Where would you like to install the Shopify Hydrogen skills?
 >
-> 1. **Global** — available across all your projects (installed into each agent's global skills directory)
-> 2. **Local** — only for the current project (installed into the project's `skills/` directory)"
+> 1. **Global** — available across all your projects
+> 2. **Local** — only for the current project"
 
 Store the answer as `SCOPE` (`global` or `local`).
 
@@ -99,318 +99,51 @@ Store the answer as `SCOPE` (`global` or `local`).
 
 ## Step 2 — Choose Agent(s)
 
-Ask the user which AI agent(s) they want to install the skills for (they can pick multiple):
+Ask the user which AI agent(s) they use (they can pick multiple). Every agent
+below finds skills by itself in these folders, so no config file has to list them:
 
-> "Which agent(s) do you use? (you can select more than one)
->
-> 1. Claude Code
-> 2. Cursor
-> 3. GitHub Copilot
-> 4. Windsurf
-> 5. OpenCode
-> 6. OpenClaw
-> 7. Gemini CLI
-> 8. Other (I'll describe it)"
+| Agent | `local` (from the project's root) | `global` |
+|---|---|---|
+| Claude Code | `.claude/skills/` | `~/.claude/skills/` |
+| Codex, Cursor, GitHub Copilot, OpenCode, OpenClaw, Gemini CLI, Windsurf (now Devin Desktop) | `.agents/skills/` | `~/.agents/skills/` |
 
-Store the selections as `AGENTS`.
-
-If the user selects **Other**, ask them to describe their agent's config file location and format, then adapt Step 3 accordingly.
+For another agent, look up its skills folder in its documentation. If it has
+none, copy the skills to `.agents/skills/` and add a line to its instructions
+file (often `AGENTS.md`): "Before working on a Shopify Hydrogen or Weaverse task,
+read the matching `SKILL.md` in `.agents/skills/`."
 
 ---
 
-## Step 3 — Install for Each Selected Agent
+## Step 3 — Copy the Skills
 
-For each agent in `AGENTS`, follow the relevant section below.
-
-The **skills source** is: `https://github.com/Weaverse/shopify-hydrogen-skills`
-
-Clone it temporarily, then copy every folder under `skills/` into the destination.
-Each skill folder is self-contained: the shared live-doc helpers ship inside
-`shopify-hydrogen/scripts/`, and `theme-update`, `weaverse-content-api` and
-`generating-weaverse-project-json` carry their own `scripts/`.
-
-These should land flat inside the destination — **not** wrapped in a subfolder.
-
-### General Install Command
+Set `DEST` to the folder from the table, and repeat the last two lines for a
+second folder:
 
 ```bash
-git clone https://github.com/Weaverse/shopify-hydrogen-skills /tmp/h-skills --depth=1
+SRC="$(mktemp -d)"
+git clone --depth=1 https://github.com/Weaverse/shopify-hydrogen-skills "$SRC"
+
+DEST=.agents/skills   # or ~/.agents/skills, .claude/skills, ~/.claude/skills
+mkdir -p "$DEST" && cp -R "$SRC"/skills/* "$DEST"/
 ```
 
-Then copy based on scope (see each agent below for specific paths).
-
-> **Note:** Skill-owned scripts (for example `skills/theme-update/scripts/check_pilot_updates.mjs`) are copied along with their skill automatically.
-
----
-
-### Claude Code
-
-**Skills destination:**
-| Scope    | Path                        |
-| -------- | --------------------------- |
-| `global` | `~/.claude/skills/`         |
-| `local`  | `./skills/`                 |
-
-**Copy the skills:**
-```bash
-# Global
-cp -r /tmp/h-skills/skills/* ~/.claude/skills/
-
-# Local
-cp -r /tmp/h-skills/skills/* ./skills/
-```
-
-**Config file to update:**
-| Scope    | File                  |
-| -------- | --------------------- |
-| `global` | `~/.claude/CLAUDE.md` |
-| `local`  | `./CLAUDE.md`         |
-
-**Append** this block (create the file if it doesn't exist):
-
-```markdown
-## Shopify Hydrogen Skills
-
-Before working on any Shopify Hydrogen or Weaverse-related task, read:
-
-- {SKILLS_DESTINATION}/shopify-hydrogen/SKILL.md
-- {SKILLS_DESTINATION}/hydrogen-cookbooks/SKILL.md
-- {SKILLS_DESTINATION}/hydrogen-upgrades/SKILL.md
-- {SKILLS_DESTINATION}/weaverse-hydrogen/SKILL.md
-- {SKILLS_DESTINATION}/weaverse-nextjs/SKILL.md
-- {SKILLS_DESTINATION}/theme-update/SKILL.md
-- {SKILLS_DESTINATION}/weaverse-integration/SKILL.md
-- {SKILLS_DESTINATION}/cloning-websites-to-weaverse/SKILL.md
-- {SKILLS_DESTINATION}/figma-to-weaverse/SKILL.md
-- {SKILLS_DESTINATION}/generating-weaverse-project-json/SKILL.md
-- {SKILLS_DESTINATION}/weaverse-content-api/SKILL.md
-- {SKILLS_DESTINATION}/hydrogen-markets-localization/SKILL.md
-
-For live docs, use the helper scripts shipped inside the `shopify-hydrogen` skill:
-- `node {SKILLS_DESTINATION}/shopify-hydrogen/scripts/search_shopify_docs.mjs "<query>"`
-- `node {SKILLS_DESTINATION}/shopify-hydrogen/scripts/search_weaverse_docs.mjs "<query>"`
-- `node {SKILLS_DESTINATION}/shopify-hydrogen/scripts/get_weaverse_page.mjs "<page-path>"`
-```
-
-Replace `{SKILLS_DESTINATION}` with the actual destination path from the table above.
-
----
-
-### Cursor
-
-**Skills destination:**
-| Scope    | Path                        |
-| -------- | --------------------------- |
-| `global` | `~/.cursor/skills/`         |
-| `local`  | `./skills/`                 |
-
-**Copy the skills** (same pattern as Claude Code, adjust destination path).
-
-**Config file to update:**
-| Scope    | File                                          |
-| -------- | --------------------------------------------- |
-| `global` | `~/.cursor/rules/shopify-hydrogen.mdc`        |
-| `local`  | `./.cursor/rules/shopify-hydrogen.mdc`        |
-
-Create the file with this content:
-
-```markdown
----
-description: Shopify Hydrogen and Weaverse skills
-alwaysApply: true
----
-
-Before working on any Shopify Hydrogen or Weaverse-related task, read:
-
-- {SKILLS_DESTINATION}/shopify-hydrogen/SKILL.md
-- {SKILLS_DESTINATION}/hydrogen-cookbooks/SKILL.md
-- {SKILLS_DESTINATION}/hydrogen-upgrades/SKILL.md
-- {SKILLS_DESTINATION}/weaverse-hydrogen/SKILL.md
-- {SKILLS_DESTINATION}/weaverse-nextjs/SKILL.md
-- {SKILLS_DESTINATION}/theme-update/SKILL.md
-- {SKILLS_DESTINATION}/weaverse-integration/SKILL.md
-- {SKILLS_DESTINATION}/cloning-websites-to-weaverse/SKILL.md
-- {SKILLS_DESTINATION}/figma-to-weaverse/SKILL.md
-- {SKILLS_DESTINATION}/generating-weaverse-project-json/SKILL.md
-- {SKILLS_DESTINATION}/weaverse-content-api/SKILL.md
-- {SKILLS_DESTINATION}/hydrogen-markets-localization/SKILL.md
-
-For live docs, use the helper scripts shipped inside the `shopify-hydrogen` skill:
-- `node {SKILLS_DESTINATION}/shopify-hydrogen/scripts/search_shopify_docs.mjs "<query>"`
-- `node {SKILLS_DESTINATION}/shopify-hydrogen/scripts/search_weaverse_docs.mjs "<query>"`
-- `node {SKILLS_DESTINATION}/shopify-hydrogen/scripts/get_weaverse_page.mjs "<page-path>"`
-```
-
-Replace `{SKILLS_DESTINATION}` with the actual destination path.
-
----
-
-### GitHub Copilot
-
-GitHub Copilot instructions are project-scoped only. If the user selected `global`, inform them that Copilot doesn't support global instructions and proceed with a local install.
-
-**Skills destination:** `./skills/`
-
-**Copy the skills** (local variant from Claude Code section above).
-
-**Config file to update:** `./.github/copilot-instructions.md`
-
-Create `.github/` if it doesn't exist, then **append**:
-
-```markdown
-## Shopify Hydrogen Skills
-
-Before working on any Shopify Hydrogen or Weaverse-related task, refer to:
-
-- ./skills/shopify-hydrogen/SKILL.md
-- ./skills/hydrogen-cookbooks/SKILL.md
-- ./skills/hydrogen-upgrades/SKILL.md
-- ./skills/weaverse-hydrogen/SKILL.md
-- ./skills/weaverse-nextjs/SKILL.md
-- ./skills/theme-update/SKILL.md
-- ./skills/weaverse-integration/SKILL.md
-- ./skills/cloning-websites-to-weaverse/SKILL.md
-- ./skills/generating-weaverse-project-json/SKILL.md
-- ./skills/hydrogen-markets-localization/SKILL.md
-
-For live docs, use the helper scripts shipped inside the `shopify-hydrogen` skill:
-- `node ./skills/shopify-hydrogen/scripts/search_shopify_docs.mjs "<query>"`
-- `node ./skills/shopify-hydrogen/scripts/search_weaverse_docs.mjs "<query>"`
-- `node ./skills/shopify-hydrogen/scripts/get_weaverse_page.mjs "<page-path>"`
-```
-
----
-
-### Windsurf
-
-**Skills destination:**
-| Scope    | Path                        |
-| -------- | --------------------------- |
-| `global` | `~/.windsurf/skills/`       |
-| `local`  | `./skills/`                 |
-
-**Copy the skills** (same pattern as Claude Code, adjust destination).
-
-**Config file to update:**
-| Scope    | File                                     |
-| -------- | ---------------------------------------- |
-| `global` | `~/.windsurf/rules/shopify-hydrogen.md`  |
-| `local`  | `./.windsurfrules`                       |
-
-**Append** this block (create the file if it doesn't exist):
-
-```markdown
-## Shopify Hydrogen Skills
-
-Before working on any Shopify Hydrogen or Weaverse-related task, read:
-
-- {SKILLS_DESTINATION}/shopify-hydrogen/SKILL.md
-- {SKILLS_DESTINATION}/hydrogen-cookbooks/SKILL.md
-- {SKILLS_DESTINATION}/hydrogen-upgrades/SKILL.md
-- {SKILLS_DESTINATION}/weaverse-hydrogen/SKILL.md
-- {SKILLS_DESTINATION}/weaverse-nextjs/SKILL.md
-- {SKILLS_DESTINATION}/theme-update/SKILL.md
-- {SKILLS_DESTINATION}/weaverse-integration/SKILL.md
-- {SKILLS_DESTINATION}/cloning-websites-to-weaverse/SKILL.md
-- {SKILLS_DESTINATION}/figma-to-weaverse/SKILL.md
-- {SKILLS_DESTINATION}/generating-weaverse-project-json/SKILL.md
-- {SKILLS_DESTINATION}/weaverse-content-api/SKILL.md
-- {SKILLS_DESTINATION}/hydrogen-markets-localization/SKILL.md
-
-For live docs, use the helper scripts shipped inside the `shopify-hydrogen` skill:
-- `node {SKILLS_DESTINATION}/shopify-hydrogen/scripts/search_shopify_docs.mjs "<query>"`
-- `node {SKILLS_DESTINATION}/shopify-hydrogen/scripts/search_weaverse_docs.mjs "<query>"`
-- `node {SKILLS_DESTINATION}/shopify-hydrogen/scripts/get_weaverse_page.mjs "<page-path>"`
-```
-
----
-
-### OpenCode
-
-**Skills destination:**
-| Scope    | Path                        |
-| -------- | --------------------------- |
-| `global` | `~/.opencode/skills/`       |
-| `local`  | `./skills/`                 |
-
-**Copy the skills** (same pattern as Claude Code, adjust destination).
-
-**Config file to update:**
-| Scope    | File                    |
-| -------- | ----------------------- |
-| `global` | `~/.opencode/AGENTS.md` |
-| `local`  | `./AGENTS.md`           |
-
-**Append** this block (create the file if it doesn't exist):
-
-```markdown
-## Shopify Hydrogen Skills
-
-Before working on any Shopify Hydrogen or Weaverse-related task, read:
-
-- {SKILLS_DESTINATION}/shopify-hydrogen/SKILL.md
-- {SKILLS_DESTINATION}/hydrogen-cookbooks/SKILL.md
-- {SKILLS_DESTINATION}/hydrogen-upgrades/SKILL.md
-- {SKILLS_DESTINATION}/weaverse-hydrogen/SKILL.md
-- {SKILLS_DESTINATION}/weaverse-nextjs/SKILL.md
-- {SKILLS_DESTINATION}/theme-update/SKILL.md
-- {SKILLS_DESTINATION}/weaverse-integration/SKILL.md
-- {SKILLS_DESTINATION}/cloning-websites-to-weaverse/SKILL.md
-- {SKILLS_DESTINATION}/figma-to-weaverse/SKILL.md
-- {SKILLS_DESTINATION}/generating-weaverse-project-json/SKILL.md
-- {SKILLS_DESTINATION}/weaverse-content-api/SKILL.md
-- {SKILLS_DESTINATION}/hydrogen-markets-localization/SKILL.md
-
-For live docs, use the helper scripts shipped inside the `shopify-hydrogen` skill:
-- `node {SKILLS_DESTINATION}/shopify-hydrogen/scripts/search_shopify_docs.mjs "<query>"`
-- `node {SKILLS_DESTINATION}/shopify-hydrogen/scripts/search_weaverse_docs.mjs "<query>"`
-- `node {SKILLS_DESTINATION}/shopify-hydrogen/scripts/get_weaverse_page.mjs "<page-path>"`
-```
-
----
-
-### OpenClaw
-
-**Skills destination:**
-| Scope    | Path                          |
-| -------- | ----------------------------- |
-| `global` | `~/.openclaw/workspace/skills/` |
-| `local`  | `./skills/`                   |
-
-**Copy the skills:**
-```bash
-# Global
-cp -r /tmp/h-skills/skills/* ~/.openclaw/workspace/skills/
-# Local — same as Claude Code local above
-```
-
-OpenClaw auto-discovers skills from the workspace skills directory. No config file update needed.
-
----
-
-### Gemini CLI
-
-**Skills destination:**
-| Scope    | Path                        |
-| -------- | --------------------------- |
-| `global` | `~/.gemini/skills/`         |
-| `local`  | `./skills/`                 |
-
-**Copy the skills** (same pattern as Claude Code, adjust destination).
-
-**Config file to update:**
-| Scope    | File                              |
-| -------- | --------------------------------- |
-| `global` | `~/.gemini/settings.json`         |
-| `local`  | `./.gemini/settings.json`         |
-
-Add or update the skills reference in the Gemini CLI configuration following their docs.
+The skills have to land flat inside the folder (`$DEST/weaverse-hydrogen/SKILL.md`),
+not in a subfolder. Their scripts are copied with them: the shared live-doc
+helpers are in `shopify-hydrogen/scripts/`, and `theme-update`,
+`weaverse-content-api`, `figma-to-weaverse` and `generating-weaverse-project-json`
+carry their own. Copy all skills, because most of them use the helpers in
+`shopify-hydrogen`.
+
+An earlier manual install may have left copies in `~/.cursor/skills/`,
+`~/.windsurf/skills/`, `~/.opencode/skills/` or the project's `skills/`, and a
+"Shopify Hydrogen Skills" block in the agent's instructions file. Show them to
+the user and ask before you remove them.
 
 ---
 
 ## Step 4 — Confirm Installation
 
-After completing all changes, report back to the user with a summary:
+Start a new agent session, check that it lists the skills, then report back:
 
 ```
 ✅ Shopify Hydrogen Skills installed!
@@ -420,24 +153,15 @@ Scope:    global / local
 Agents:   Claude Code, Cursor, ...
 
 Skills copied to:
-  - ~/.claude/skills/          (Claude Code, global)
-  - ~/.cursor/skills/          (Cursor, global)
-  - ... (list all destinations)
+  - .claude/skills/          (Claude Code)
+  - .agents/skills/          (Cursor, Codex)
 
   Each destination now contains:
   ├── shopify-hydrogen/
   │   └── scripts/          (search_shopify_docs, search_weaverse_docs, get_weaverse_page)
-  ├── hydrogen-cookbooks/
-  ├── hydrogen-upgrades/
   ├── weaverse-hydrogen/
-  ├── theme-update/
   ├── weaverse-integration/
-  └── ... (one folder per skill)
-
-Config files updated:
-  - ~/.claude/CLAUDE.md
-  - ~/.cursor/rules/shopify-hydrogen.mdc
-  - ... (list all files touched)
+  └── ... (one folder per skill, 14 in total)
 
 You're ready to build Hydrogen storefronts with live doc support.
 ```

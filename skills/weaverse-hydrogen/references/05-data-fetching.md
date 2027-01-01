@@ -192,7 +192,7 @@ export let loader = async ({ weaverse, data }: WeaverseComponentLoaderArgs<Produ
     storefront
       .graphql(PRODUCT_QUERY, { variables: { handle: data.productHandle }, cache: CACHE_DEFAULT })
       .then(unwrapStorefront),
-    fetchWithCache(`https://api.reviews.example/product/${data.productHandle}`, {
+    fetchWithCache<{ reviews?: Review[] }>(`https://api.reviews.example/product/${data.productHandle}`, {
       headers: { Authorization: `Bearer ${env.REVIEWS_API_KEY}` },
     }),
   ]);
@@ -273,7 +273,7 @@ export let loader = async ({ weaverse, data }: WeaverseComponentLoaderArgs<Relat
 ```tsx
 export let loader = async ({ weaverse, data }: WeaverseComponentLoaderArgs<ApiData>) => {
   try {
-    let result = await weaverse.fetchWithCache(data.apiUrl);
+    let result = await weaverse.fetchWithCache<{ items?: unknown[] }>(data.apiUrl);
     if (!result || !Array.isArray(result.items)) {
       console.warn('Invalid API response format');
       return { items: [], error: 'invalid_format' };

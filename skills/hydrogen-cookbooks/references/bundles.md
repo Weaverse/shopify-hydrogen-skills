@@ -89,8 +89,12 @@ The cart fragment already selects `requiresComponents`, so the cart line only ha
 #### File: app/components/cart/cart-line-item.tsx
 
 ```diff
-@@ -1,12 +1,15 @@
-+import { useThemeSettings } from "@weaverse/hydrogen/react-router";
+@@ -1,13 +1,18 @@
+-import { useTranslation } from "@weaverse/hydrogen/react-router";
++import {
++  useThemeSettings,
++  useTranslation,
++} from "@weaverse/hydrogen/react-router";
  import clsx from "clsx";
  import { useId } from "react";
  import { Icon } from "~/components/icon";
@@ -105,7 +109,7 @@ The cart fragment already selects `requiresComponents`, so the cart line only ha
  import { lineDiscountTotal, toMoney } from "~/utils/cart";
  import { calculateAspectRatio } from "~/utils/image";
  import { isDefaultVariant } from "~/utils/product";
-@@ -37,6 +40,8 @@ export function CartLineItem({
+@@ -39,6 +44,8 @@ export function CartLineItem({
    const isPending = useCart((state) => state.pending.lines.has(line.id));
    const lineError = useCart((state) => state.errors.lines.get(line.id));
    const errorMessage = lineError?.userErrors[0]?.message;
@@ -114,7 +118,7 @@ The cart fragment already selects `requiresComponents`, so the cart line only ha
    const { quantity, merchandise } = line;
  
    if (typeof quantity === "undefined" || !merchandise?.product) {
-@@ -80,6 +85,13 @@ export function CartLineItem({
+@@ -82,6 +89,13 @@ export function CartLineItem({
              ) : (
                <h5 className="text-base">{product.title || ""}</h5>
              )}

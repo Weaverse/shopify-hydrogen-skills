@@ -67,17 +67,19 @@ Contains theme settings, locale, and colors. Accepted keys:
 | `defaultLocale` | object | `{ label, language, country, currency, pathPrefix }` |
 | `recentColors` | string[] | Editor color picker recent colors |
 
-For `theme`, refer to `references/demo.json` → `project.config.theme` for the full set of valid keys. Key categories:
+For `theme`, refer to `references/demo.json` → `project.config.theme` for a full example. The keys are the `name`s in the theme's own `app/weaverse/schema.server.ts`; these are Pilot's. Key categories:
 
-- **Colors**: `colorPrimary`, `colorText`, `colorBackground`, `colorLine`, `colorTextSubtle`, `colorLineSubtle`, `colorTextInverse`, `colorForeground`
+- **Colors**: `colorText`, `colorBackground`, `colorLine`, `colorTextSubtle`, `colorLineSubtle`, `colorTextInverse`
 - **Typography**: `bodyBaseSize`, `bodyBaseLineHeight`, `bodyBaseSpacing`, `h1BaseSize`, `headingBaseLineHeight`, `headingBaseSpacing`
-- **Layout**: `pageWidth`, `footerWidth`, `headerWidth`, `navHeightDesktop`, `navHeightTablet`, `navHeightMobile`
+- **Layout**: `radiusBase` (corner radius of buttons, cards and media), `pageWidth`, `footerWidth`, `headerWidth`, `navHeightDesktop`, `navHeightTablet`, `navHeightMobile`
 - **Header/Footer**: `headerBgColor`, `headerText`, `footerBgColor`, `footerText`, `topbarBgColor`, `topbarTextColor`, `topbarHeight`
-- **Buttons**: `buttonPrimaryBg`, `buttonPrimaryColor`, `buttonSecondaryBg`, `buttonSecondaryColor`, `btnCornerRadius`
-- **Product cards**: `pcardAlignment`, `pcardImageRatio`, `pcardBorderRadius`, `pcardShowVendor`, `pcardShowReviews`, `pcardShowSalePrice`, etc.
-- **Badges**: `newBadgeText`, `newBadgeColor`, `saleBadgeText`, `saleBadgeColor`, `soldOutBadgeText`, `soldOutBadgeColor`, `bestSellerBadgeText`, `bestSellerBadgeColor`
+- **Buttons**: `buttonPrimaryBg`, `buttonPrimaryColor`, `buttonSecondaryBg`, `buttonSecondaryColor`, `buttonOutlineTextAndBorder`
+- **Product cards**: `pcardAlignment`, `pcardImageRatio`, `pcardShowVendor`, `pcardShowReviews`, `pcardShowSalePrice`, etc.
+- **Badges**: `newBadgeColor`, `saleBadgeColor`, `soldOutBadgeColor`, `bestSellerBadgeColor`, `bundleBadgeColor`, `badgeTextTransform`
 - **Social**: `socialFacebook`, `socialInstagram`, `socialLinkedIn`, `socialX`
-- **Newsletter**: `newsletterTitle`, `newsletterDescription`, `newsletterButtonText`, `newsletterPlaceholder`, `newsletterPopupEnabled`, etc.
+- **Newsletter popup**: `newsletterPopupEnabled`, `newsletterPopupHeading`, `newsletterPopupDescription`, `newsletterPopupButtonText`, etc.
+
+Badge, footer and announcement bar text is not a theme setting: since Pilot 2026.12.23 it is read only from translations (`badge.new`, `footer.newsletterTitle`, `announcement.topbarText`).
 
 Only include theme keys you understand and intend to set. Do not copy the entire demo theme blindly.
 

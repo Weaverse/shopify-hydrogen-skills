@@ -260,7 +260,7 @@ export let themeSchema: WeaverseThemeSchema = {
     supportUrl: 'https://help.weaverse.io',
   },
   settings: [
-    { group: 'Layout', inputs: [/* pageWidth, navHeight, gridGap */] },
+    { group: 'General', inputs: [/* pageWidth, navHeightDesktop, radiusBase */] },
     { group: 'Colors', inputs: [/* background, foreground, primary, secondary */] },
     { group: 'Typography', inputs: [/* bodyFont, headingFont, baseSize */] },
     { group: 'Buttons', inputs: [/* primaryBg, primaryText, borderRadius */] },
@@ -287,3 +287,5 @@ export let themeSchema: WeaverseThemeSchema = {
 11. **Manifest** — `npm run weaverse:manifest` after every schema or registry change, committed with it (see [02-creating-components.md](02-creating-components.md#component-manifest))
 12. **Fixed UI text is translated** — buttons, labels and messages the theme itself writes come from `t('key')` (`useTranslation()`), with the English text in `app/i18n/en.json`; what a merchant edits in a section is a setting
 13. **Product options** — how an option renders (swatch, button, image, dropdown) is decided by the name lists in `app/utils/product.ts` (`OPTIONS_AS_SWATCH`, ...), not by a theme setting
+14. **Root attributes**: a plain root element spreads `{...elementAttributes(rest)}` from `~/utils/element-attributes` (Pilot `main`, after 2026.12.29)
+15. **Placeholder images**: images in presets and defaults come from `IMAGES_PLACEHOLDERS`, never from a store's own files
