@@ -1,10 +1,10 @@
 # Shopify Hydrogen Skills
 
-Agent skills for building, maintaining, and upgrading Shopify Hydrogen storefronts with [Weaverse](https://weaverse.io). Works with **Claude Code, Cursor, GitHub Copilot, Windsurf, OpenCode, OpenClaw, Gemini CLI**, and any agent that supports markdown skill files.
+Agent skills for building, maintaining, and upgrading Shopify Hydrogen storefronts with [Weaverse](https://weaverse.io). Works with **Claude Code, Codex, Cursor, GitHub Copilot, Windsurf (Devin Desktop), OpenCode, OpenClaw, Gemini CLI**, and any agent that supports markdown skill files.
 
 > **Why skills, not docs?** Skills are concise, agent-optimized knowledge that your coding agent loads before working on a task — structured for LLMs, not humans. Pair them with live doc search for the best results.
 
-> **Versions.** The skills target **Hydrogen 2026.10** (`@shopify/hydrogen` as a request-handler library, checked with 2026.10.5), React Router 8 and 7, and **`@weaverse/hydrogen` 6** (imports from `@weaverse/hydrogen/react-router`, checked with 6.11), with [Pilot](https://github.com/Weaverse/pilot) `main` as the reference implementation. Next.js storefronts (`@weaverse/hydrogen/next`) follow [Forward](https://github.com/Weaverse/forward) `main`. Classic Hydrogen (2026.4 and earlier) and `@weaverse/hydrogen` 5 appear only in the upgrade and migration guides, and in [`weaverse-integration`](skills/weaverse-integration/references/weaverse-5.md) for projects that stay on them.
+> **Versions.** The skills target **Hydrogen 2026.10** (`@shopify/hydrogen` as a request-handler library, checked with 2026.10.5), React Router 8 and 7, and **`@weaverse/hydrogen` 6** (imports from `@weaverse/hydrogen/react-router`, checked with 6.11), with [Pilot](https://github.com/Weaverse/pilot) `main` as the reference implementation. Next.js storefronts (`@weaverse/hydrogen/next`) follow [Forward](https://github.com/Weaverse/forward) `main`. Classic Hydrogen (2026.4 and earlier, last checked with 2026.4.9) and `@weaverse/hydrogen` 5 appear only in the upgrade and migration guides, and in [`weaverse-integration`](skills/weaverse-integration/references/weaverse-5.md) for projects that stay on them.
 
 > **Use them with Hydrogen's own skills.** `@shopify/hydrogen` ships version-matched skills; copy them into your storefront with `npx @shopify/hydrogen skills sync` and re-run it after every Hydrogen upgrade. These skills add the Weaverse, Pilot and Forward specifics on top.
 
@@ -79,7 +79,7 @@ For older Claude Code versions and manual per-agent setup, see [INSTALL.md](INST
 |-------|----------------------|--------------|
 | [`setup-weaverse-project`](./skills/setup-weaverse-project/SKILL.md) | Fast new-project onboarding — CLI-first scaffold, demo-store boot before credentials, generated `SESSION_SECRET`, GitHub repo, Builder preview connection | Starting a brand-new Weaverse Hydrogen storefront or running a theme locally for the first time |
 | [`shopify-hydrogen`](./skills/shopify-hydrogen/SKILL.md) | Core Hydrogen 2026.10 APIs — `server.ts` request lifecycle vs Shopify's root middleware, `handleShopifyRoutes` (UCP, MCP, `/buy`, AJAX cart), `defineShopifyI18n`, `storefront.graphql(gql())` with explicit cache, cart store, `ShopifyScripts` + Standard Actions (`openCart`), `createContentSecurityPolicy`, Customer Account handlers, production checklist | Working with `@shopify/hydrogen` APIs |
-| [`weaverse-nextjs`](./skills/weaverse-nextjs/SKILL.md) | Weaverse on Next.js App Router — `@weaverse/hydrogen/next`, `handleShopifyRoutes` in `proxy.ts`, redirects after a 404, markets, Next data-cache caching, `ShopifyScripts` + `openCart`, nonce-free CSP, Studio revalidation | Building or maintaining a Next.js storefront with Weaverse (Forward) |
+| [`weaverse-nextjs`](./skills/weaverse-nextjs/SKILL.md) | Weaverse on Next.js App Router — `@weaverse/hydrogen/next`, `handleShopifyRoutes` in `proxy.ts`, redirects after a 404, markets, Cache Components with a live and a studio render, `ShopifyScripts` + `openCart`, nonce-free CSP, Studio revalidation | Building or maintaining a Next.js storefront with Weaverse (Forward) |
 | [`weaverse-hydrogen`](./skills/weaverse-hydrogen/SKILL.md) | Weaverse components, schemas, loaders, theming, deployment | Any Hydrogen + Weaverse project |
 | [`hydrogen-cookbooks`](./skills/hydrogen-cookbooks/SKILL.md) | Step-by-step guides — bundles, combined listings, 3D models, customer accounts, performance | Building specific features |
 | [`hydrogen-upgrades`](./skills/hydrogen-upgrades/SKILL.md) | Breaking changes and migration steps for Hydrogen framework versions | Upgrading Hydrogen framework |
@@ -194,6 +194,10 @@ All scripts are **zero-dependency** — Node.js 18+ built-ins only.
 │   │   ├── references/              # Endpoints + Portable Text
 │   │   └── scripts/
 │   │       └── weaverse_content_api.mjs
+│   │
+│   ├── hydrogen-analytics-tracking/  # GTM, GA4, Meta, server-side conversions
+│   │   ├── SKILL.md
+│   │   └── references/
 │   │
 │   └── hydrogen-markets-localization/ # Markets and localization workflow
 │       ├── SKILL.md

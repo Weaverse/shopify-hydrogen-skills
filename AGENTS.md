@@ -4,7 +4,7 @@ This file provides guidance to AI coding agents when working with code in this r
 
 ## What This Repo Is
 
-A collection of agent skills for building, maintaining, and upgrading Shopify Hydrogen storefronts with Weaverse. Skills are markdown knowledge bases that agents (Claude Code, Cursor, Copilot, OpenCode, OpenClaw, Gemini CLI, etc.) load to gain context before working on a Hydrogen project.
+A collection of agent skills for building, maintaining, and upgrading Shopify Hydrogen storefronts with Weaverse. Skills are markdown knowledge bases that agents (Claude Code, Codex, Cursor, Copilot, OpenCode, OpenClaw, Gemini CLI, etc.) load to gain context before working on a Hydrogen project.
 
 ## Installation
 
@@ -66,6 +66,9 @@ skills/
     SKILL.md
     references/
     scripts/
+  hydrogen-analytics-tracking/     # GTM, GA4, Meta and server-side conversions
+    SKILL.md
+    references/                    # One file per tracking topic
   hydrogen-markets-localization/    # End-to-end markets/localization workflow
     SKILL.md
     references/                    # Verification checklist
@@ -120,6 +123,8 @@ All scripts use Node.js built-ins only (no dependencies needed). Require Node.js
 |-------|---------------------|
 | `setup-weaverse-project/` | Authored in this repo · Cross-check CLI behavior with `@weaverse/cli` and current docs |
 | `shopify-hydrogen/` | Live: `shopify.dev` via search script · Offline: `references/` · Cross-check APIs with the installed `@shopify/hydrogen` and its packaged skills |
+| `theme-update/` | Authored in this repo from Pilot's `CHANGELOG.md` and `.guides/` |
+| `weaverse-integration/` | Authored in this repo · Run its code blocks in Shopify's React Router template and, for Weaverse 5, in the classic skeleton (Hydrogen's `2026-04` branch) |
 | `weaverse-nextjs/` | Authored in this repo from [Forward](https://github.com/Weaverse/forward) `main` · Cross-check with `@weaverse/hydrogen/next` and Hydrogen's Next.js references |
 | `weaverse-hydrogen/` | This repo — authored directly · Live: `docs.weaverse.io` via scripts |
 | `hydrogen-cookbooks/` | Authored in this repo with Weaverse-specific patterns |
@@ -128,6 +133,7 @@ All scripts use Node.js built-ins only (no dependencies needed). Require Node.js
 | `figma-to-weaverse/` | Authored in this repo · Figma MCP extraction; reuses cloning skill's matching rules |
 | `generating-weaverse-project-json/` | Authored in this repo with import schema references and validator |
 | `weaverse-content-api/` | Authored in this repo from builder `docs/content-api.md` · Live: `/openapi.json` |
+| `hydrogen-analytics-tracking/` | Authored in this repo · Cross-check vendor endpoints with Google's and Meta's docs |
 | `hydrogen-markets-localization/` | Authored in this repo from verified Hydrogen + Weaverse implementation evidence · Cross-check platform APIs with live Shopify/Weaverse docs |
 
 **Rule:** Never write API docs from memory or training data. Use the scripts to fetch authoritative content.

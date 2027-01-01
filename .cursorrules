@@ -33,10 +33,11 @@ Use these when you need the latest API references, not the offline references.
 | [setup-weaverse-project](./skills/setup-weaverse-project/SKILL.md) | Fast new-project onboarding — CLI scaffold, demo-store boot before credentials, Hydrogen-app store linking + `env pull`, GitHub push, Weaverse MCP live-edit setup, full skills-pack install | Starting a brand-new Weaverse Hydrogen storefront |
 | [weaverse-hydrogen](./skills/weaverse-hydrogen/SKILL.md) | Weaverse CMS integration — components, context-aware schemas, loaders, theming, Hydrogen fundamentals | Any Hydrogen + Weaverse project work |
 | [shopify-hydrogen](./skills/shopify-hydrogen/SKILL.md) | Core Hydrogen 2026.10 APIs — server.ts lifecycle vs root middleware, handleShopifyRoutes (UCP, MCP, /buy), defineShopifyI18n, storefront.graphql with explicit cache, cart store, ShopifyScripts + Standard Actions (openCart), createContentSecurityPolicy, Customer Account handlers, production checklist | Working with Hydrogen framework APIs |
-| [weaverse-nextjs](./skills/weaverse-nextjs/SKILL.md) | Weaverse on Next.js App Router — @weaverse/hydrogen/next, handleShopifyRoutes in proxy.ts, redirects after a 404, markets, Next data-cache caching, ShopifyScripts + openCart, nonce-free CSP | Next.js storefronts with Weaverse (Forward) |
+| [weaverse-nextjs](./skills/weaverse-nextjs/SKILL.md) | Weaverse on Next.js App Router — @weaverse/hydrogen/next, handleShopifyRoutes in proxy.ts, redirects after a 404, markets, Cache Components with a live and a studio render, ShopifyScripts + openCart, nonce-free CSP | Next.js storefronts with Weaverse (Forward) |
 | [hydrogen-cookbooks](./skills/hydrogen-cookbooks/SKILL.md) | Step-by-step guides for building common Hydrogen features | Building specific features |
 | [hydrogen-upgrades](./skills/hydrogen-upgrades/SKILL.md) | Hydrogen version migration guides and upgrade process | Upgrading Hydrogen |
 | [theme-update](./skills/theme-update/SKILL.md) | Pilot theme update — detect version, plan changes, preserve customizations, verify build | Updating a customer's Pilot theme to a newer release |
+| [weaverse-integration](./skills/weaverse-integration/SKILL.md) | Integrate Weaverse into an existing Hydrogen project — analyze codebase, convert components, set up SDK, configure routes | Adding Weaverse to a project that doesn't use it yet |
 | [cloning-websites-to-weaverse](./skills/cloning-websites-to-weaverse/SKILL.md) | Reference website cloning workflow for Hydrogen + Weaverse | Cloning a site or brand hub into Weaverse |
 | [figma-to-weaverse](./skills/figma-to-weaverse/SKILL.md) | Figma design → Weaverse sections via Figma MCP (token mapping, component states → interactions, manifest, preview, Playwright visual + hover/click check to PASS) | Building a storefront from a Figma file |
 | [generating-weaverse-project-json](./skills/generating-weaverse-project-json/SKILL.md) | Weaverse project export JSON generation | Building import-ready Weaverse project files |
@@ -53,6 +54,7 @@ Use these when you need the latest API references, not the offline references.
 - **Building a specific feature** (bundles, combined listings, 3D models...) → load `hydrogen-cookbooks`
 - **Upgrading Hydrogen version** → load `hydrogen-upgrades`
 - **Updating a customer's Pilot theme** → load `theme-update`
+- **Adding Weaverse to an existing Hydrogen project** → load `weaverse-integration`
 - **Cloning a reference website into Weaverse** → load `cloning-websites-to-weaverse`
 - **Building a storefront from a Figma design** → load `figma-to-weaverse`
 - **Generating Weaverse import JSON** → load `generating-weaverse-project-json`
