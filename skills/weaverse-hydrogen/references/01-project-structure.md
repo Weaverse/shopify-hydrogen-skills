@@ -13,8 +13,8 @@ my-theme/
 │   │   ├── context.ts       # createAppContext(): session, storefront, customerAccount, WeaverseClient
 │   │   ├── storefront.ts    # Request-scoped Storefront API client
 │   │   ├── session.ts       # Cookie session
-│   │   ├── cart.ts          # Cart server handlers (/api/cart)
-│   │   └── customer-account.ts  # Customer Account OAuth handlers + context.customerAccount
+│   │   ├── cart.ts          # The theme's own cart handlers (market sync, gift cards)
+│   │   └── customer-account.ts  # Hydrogen's cart and Customer Account handlers + context.customerAccount
 │   ├── components/          # Reusable UI components (Button, Icon, etc.)
 │   ├── graphql/             # gql() queries and fragments
 │   ├── hooks/               # Custom React hooks
@@ -22,7 +22,7 @@ my-theme/
 │   ├── sections/            # Weaverse section components
 │   ├── styles/              # Global CSS, Tailwind base
 │   ├── types/               # TypeScript type definitions
-│   ├── utils/               # Helpers (cache.ts, storefront.ts, locale.ts, route-templates.ts, ...)
+│   ├── utils/               # Helpers (cache.ts, storefront.ts, locale.ts, request-url.ts, route-templates.ts, ...)
 │   ├── weaverse/
 │   │   ├── components.ts    # Component registry
 │   │   ├── schema.server.ts # Theme schema (global settings)
@@ -36,9 +36,10 @@ my-theme/
 ├── public/                  # Static assets
 ├── server.ts                # Fetch handler composing the request lifecycle
 ├── env.d.ts                 # Env + React Router context types
-├── vite.config.ts           # Vite build config (oxygen() + localHttps() plugins)
+├── vite.config.ts           # Vite build config (Worker entry, oxygen() + localHttps() plugins)
 ├── react-router.config.ts   # React Router config
 ├── tsconfig.json            # TypeScript config (@shopify/hydrogen/ts-plugin)
+├── .weaverse/component-manifest.json  # Generated from the schemas: `npm run weaverse:manifest`
 └── .env                     # Environment variables
 ```
 
@@ -73,7 +74,14 @@ Core Weaverse configuration:
   ```tsx
   import type { WeaverseThemeSchema } from '@weaverse/hydrogen/react-router';
   export let themeSchema: WeaverseThemeSchema = {
-    info: { version: '1.0.0', author: 'Weaverse', name: 'My Theme' },
+    info: {
+      version: '1.0.0',
+      author: 'Weaverse',
+      name: 'My Theme',
+      authorProfilePhoto: 'https://example.com/logo.png',
+      documentationUrl: 'https://docs.weaverse.io',
+      supportUrl: 'https://help.weaverse.io',
+    },
     settings: [
       {
         group: 'Colors',
@@ -121,7 +129,7 @@ export default function Homepage() {
 }
 ```
 
-Paths Hydrogen's handlers own never get route files: `/api/cart`, `/api/predictive-search`, the Storefront API proxy, and Customer Account OAuth at `/account/login|authorize|refresh|logout`.
+Paths Hydrogen's handlers own never get route files: `/api/cart`, `/api/predictive-search`, the Storefront API proxy, `/checkout`, discount links (`/discount/{code}`), and the Customer Account paths `/account/login|authorize|refresh|logout`.
 
 ## Essential Files
 
@@ -177,9 +185,9 @@ A module-format fetch handler that composes the request lifecycle (trimmed from 
 import { handleShopifyRedirects, handleShopifyRoutes } from '@shopify/hydrogen';
 import { createRequestHandler, RouterContextProvider } from 'react-router';
 import * as serverBuild from 'virtual:react-router/server-build';
-import { cartHandlers, createPilotCartHandlers } from '~/.server/cart';
+import { createPilotCartHandlers } from '~/.server/cart';
 import { createAppContext } from '~/.server/context';
-import { getCustomerAccountHandlers } from '~/.server/customer-account';
+import { getCartHandlers, getCustomerAccountHandlers } from '~/.server/customer-account';
 import { predictiveSearchHandlers } from '~/.server/predictive-search';
 import { routeTemplates } from '~/utils/route-templates';
 
@@ -194,6 +202,7 @@ export default {
       const requestContext = storefront.requestContext;
 
       // 2. Routes Hydrogen owns (returns null for any other path)
+      const cartHandlers = getCartHandlers(env);
       const shopifyRoute = handleShopifyRoutes({
         request,
         requestContext,
@@ -201,7 +210,10 @@ export default {
         storefrontClient: storefront,
         routeTemplates,
         handlers: [
-          createPilotCartHandlers({ getCustomerAccessToken: appContext.customerAccount.getAccessToken }),
+          createPilotCartHandlers({
+            hydrogenCartHandlers: cartHandlers,
+            getCustomerAccessToken: appContext.customerAccount.getCartCustomerAccessToken,
+          }),
           cartHandlers,
           predictiveSearchHandlers,
           getCustomerAccountHandlers(env),
@@ -296,7 +308,7 @@ Pilot's real root also renders `ShopifyScripts` (from `@shopify/hydrogen/react`)
 
 ### `entry.server.tsx`
 
-Uses `ServerRouter` from React Router and Hydrogen 2026.10.3's `createContentSecurityPolicy` (no local `app/utils/csp.ts`, no `NonceProvider`). Pilot's policy has no nonce, so Oxygen's full-page cache can store the document:
+Uses `ServerRouter` from React Router and Hydrogen's `createContentSecurityPolicy` (2026.10.3 and later; no local `app/utils/csp.ts`, no `NonceProvider`). Pilot's policy has no nonce, so Oxygen's full-page cache can store the document:
 
 ```tsx
 import { createContentSecurityPolicy } from '@shopify/hydrogen';
@@ -362,7 +374,7 @@ Oxygen injects `PRIVATE_STOREFRONT_API_TOKEN` for a linked storefront.
 
 ### `react-router.config.ts`
 
-Hydrogen 2026.10 has no React Router preset (`hydrogenPreset()` is gone). Pilot sets the values it applied:
+Hydrogen 2026.10 has no React Router preset (`hydrogenPreset()` is gone). Pilot on React Router 8:
 
 ```tsx
 import type { Config } from '@react-router/dev/config';
@@ -373,15 +385,43 @@ export default {
   ssr: true,
   subResourceIntegrity: false,
   future: {
-    v8_middleware: true,
-    v8_splitRouteModules: true,
-    v8_viteEnvironmentApi: false,
     unstable_optimizeDeps: true,
-    v8_passThroughRequests: true,
-    v8_trailingSlashAwareDataRequests: true,
   },
 } satisfies Config;
 ```
+
+React Router 8 always behaves as the `v8_*` future flags did, and reports an error if one is still in this file. A theme that is still on React Router 7 keeps its flags.
+
+### `vite.config.ts`
+
+React Router 8 always builds with the Vite Environment API, so the Oxygen Worker entry and options for one build live under `environments`, not under `build` with `isSsrBuild` (trimmed from Pilot):
+
+```tsx
+import { reactRouter } from '@react-router/dev/vite';
+import { localHttps } from '@shopify/hydrogen/vite';
+import { oxygen } from '@shopify/mini-oxygen/vite';
+import tailwindcss from '@tailwindcss/vite';
+import { defineConfig } from 'vite';
+
+export default defineConfig(() => ({
+  plugins: [
+    localHttps({ enabled: process.env.npm_lifecycle_event === 'dev:https', port: 3456 }),
+    ...oxygen({ compatibilityDate: '2026-10-01' }),
+    reactRouter(),
+    tailwindcss(),
+  ],
+  resolve: { tsconfigPaths: true },
+  build: { assetsInlineLimit: 0 },
+  environments: {
+    // Without this input React Router bundles its own server build, which Oxygen refuses to start
+    ssr: { build: { rollupOptions: { input: './server.ts' } } },
+    // Browser-only build options, such as `manualChunks`, go under `client`
+    client: { build: {} },
+  },
+}));
+```
+
+Pilot runs Vite through [Vite+](https://viteplus.dev) (`vp dev`, `vp check`), so its file imports `defineConfig` from `vite-plus` and also holds the lint and format rules.
 
 ### `.gitignore` (must include)
 

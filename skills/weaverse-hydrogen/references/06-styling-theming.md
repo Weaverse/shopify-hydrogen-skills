@@ -94,10 +94,10 @@ export let themeSchema: WeaverseThemeSchema = {
 
 ## GlobalStyle Component
 
-Convert theme settings to CSS custom properties:
+Convert theme settings to CSS custom properties. Pilot keeps this component in `app/weaverse/style.tsx`:
 
 ```tsx
-// app/components/GlobalStyle.tsx
+// app/weaverse/style.tsx (shortened)
 import { useThemeSettings } from '@weaverse/hydrogen/react-router';
 
 export function GlobalStyle() {
@@ -150,7 +150,7 @@ export function GlobalStyle() {
 }
 ```
 
-Place `<GlobalStyle />` in your root layout (inside `root.tsx`).
+Place `<GlobalStyle />` in the `<head>` of your root layout (inside `root.tsx`). In Pilot, add a new variable to the existing `GlobalStyle` rather than a second one.
 
 ---
 
@@ -307,33 +307,25 @@ settings: [
 
 ## Using CSS Variables in Tailwind
 
-Reference CSS variables from your theme in Tailwind config:
+Pilot uses Tailwind CSS v4, which is configured in CSS. There is no `tailwind.config.js`; the theme lives in `app/styles/theme.css`, imported by `app/styles/app.css`:
 
-```js
-// tailwind.config.js
-module.exports = {
-  theme: {
-    extend: {
-      colors: {
-        primary: 'var(--color-primary)',
-        secondary: 'var(--color-secondary)',
-      },
-      fontSize: {
-        body: 'var(--body-base-size)',
-        heading: 'var(--heading-base-size)',
-      },
-      maxWidth: {
-        page: 'var(--page-width)',
-      },
-    },
-  },
-};
+```css
+/* app/styles/theme.css (shortened) */
+@theme inline {
+  --color-body: var(--color-text);
+  --color-body-subtle: var(--color-text-subtle);
+  --color-background: var(--color-background);
+  --color-line: var(--color-line);
+  --radius-md: var(--radius);
+}
 ```
 
-Then use in components:
+Each `--color-*` name becomes a set of utilities (`text-body`, `bg-background`, `border-line`). Any other variable works through the parenthesis shorthand:
 
 ```tsx
-<div className="bg-primary text-body max-w-page mx-auto">
+<div className="mx-auto max-w-(--page-width) bg-background text-body">
   {children}
 </div>
 ```
+
+Merge conditional classes with Pilot's `cn()` from `~/utils/cn`, never with template strings.

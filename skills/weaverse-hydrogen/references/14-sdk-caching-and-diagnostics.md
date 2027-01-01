@@ -55,7 +55,7 @@ A route tree may render **multiple `<WeaverseContent />` instances on one URL** 
 Process that separates real breakage from noise:
 
 1. **Baseline first**: run `npx react-router typegen && tsc --noEmit` on the *current* version and record the errors. Client forks usually have pre-existing failures; you only own the delta.
-2. Check peers: `npm view @weaverse/hydrogen@<version> peerDependencies` — 6.x needs `@shopify/hydrogen >=2026.10.0`, react 19, react-router 7; 5.15/5.16 need `@shopify/hydrogen >=2025.5`. A theme on Hydrogen 2026.4 or earlier stays on 5.x until it does the 2026.10 migration ([15-migration-v6.md](15-migration-v6.md)).
+2. Check peers: `npm view @weaverse/hydrogen@<version> peerDependencies` — 6.4 and later need `@shopify/hydrogen >=2026.10.3`, react 19 and react-router 7 or 8 (earlier 6.x: react-router 7 only); 5.15/5.16 need `@shopify/hydrogen >=2025.5`. A theme on Hydrogen 2026.4 or earlier stays on 5.x until it does the 2026.10 migration ([15-migration-v6.md](15-migration-v6.md)).
 3. Bump, reinstall, re-run typecheck; diff against the baseline.
 4. Known break at **5.15**: `errorComponent` is now `FC<{ error: unknown }>` (was an Error-like shape). Port the upstream Pilot `GenericError` which narrows `error` at runtime (`typeof error === "object" && "message" in error`).
 5. Finish with a full `npm run typecheck && npm run build` (on 5.x/classic Hydrogen: `shopify hydrogen build --codegen`).

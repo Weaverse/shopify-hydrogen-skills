@@ -1,6 +1,6 @@
 # Overview
 
-This prompt describes "Bundles" in the **Pilot theme** — a Weaverse-powered storefront on Hydrogen 2026.10, React Router 7 and Tailwind CSS v4. Pilot already supports product bundles out of the box; the recipe below explains where that support lives and adds one optional extra (a bundle badge on cart lines).
+This prompt describes "Bundles" in the **Pilot theme** — a Weaverse-powered storefront on Hydrogen 2026.10, React Router and Tailwind CSS v4. Pilot already supports product bundles out of the box; the recipe below explains where that support lives and adds one optional extra (a bundle badge on cart lines).
 If there are any prerequisites, the recipe below will explain them; if the user is trying to implement the feature described in this recipe, make sure to prominently mention the prerequisites and any other preliminary instructions, as well as followups.
 If the user is asking on how to implement the feature from scratch, please first describe the feature in a general way before jumping into the implementation details.
 
@@ -54,6 +54,7 @@ In this recipe, we'll use the [Shopify Bundles app](https://apps.shopify.com/sho
 | Product card fragment | `app/graphql/fragments.ts` (`PRODUCT_CARD_FRAGMENT`) | `isBundle { requiresComponents }` |
 | Variant fragment | `app/graphql/fragments.ts` (`PRODUCT_VARIANT_FRAGMENT`) | `requiresComponents`, `components`, `groupedBy` |
 | Cart fragment | `app/.server/cart.ts` (`CART_FRAGMENT`) | `requiresComponents` and `components` on each line's merchandise |
+| Cart line | `app/components/cart/cart-line-item.tsx` | Lists the lines attached to a parent line (`childLines`) below its title |
 | Badge | `app/components/product/badges.tsx` | `BundleBadge`, also rendered by `ProductBadges` (product page and quick shop) |
 | Product card | `app/components/product-card/index.tsx` | Bundle badge, gated by the `pcardShowBundleBadge` theme setting |
 | Product page | `app/sections/main-product/product-bundled-variants.tsx` | "Bundled variants" block listing the bundle's components (`app/components/product/bundled-variants.tsx`) |
@@ -62,7 +63,7 @@ In this recipe, we'll use the [Shopify Bundles app](https://apps.shopify.com/sho
 
 Studio settings:
 
-- **Theme settings → Product badges → Bundle**: badge color (`bundleBadgeColor`).
+- **Theme settings → Product badges → Bundle text** (`badge.bundle`, a translation key) and **Bundle** (badge color, `bundleBadgeColor`).
 - **Theme settings → Product cards → Show bundle badge** (`pcardShowBundleBadge`).
 - **Product page → Buy buttons → Bundle add to cart text** (`addBundleToCartText`).
 - **Product page → Bundled variants → Heading text**.
@@ -103,8 +104,8 @@ The cart fragment already selects `requiresComponents`, so the cart line only ha
 +import type { ThemeSettings } from "~/types/weaverse";
  import { lineDiscountTotal, toMoney } from "~/utils/cart";
  import { calculateAspectRatio } from "~/utils/image";
- import { CartLineQuantityAdjust } from "./cart-line-qty-adjust";
-@@ -46,6 +49,8 @@ export function CartLineItem({
+ import { isDefaultVariant } from "~/utils/product";
+@@ -37,6 +40,8 @@ export function CartLineItem({
    const isPending = useCart((state) => state.pending.lines.has(line.id));
    const lineError = useCart((state) => state.errors.lines.get(line.id));
    const errorMessage = lineError?.userErrors[0]?.message;
@@ -113,7 +114,7 @@ The cart fragment already selects `requiresComponents`, so the cart line only ha
    const { quantity, merchandise } = line;
  
    if (typeof quantity === "undefined" || !merchandise?.product) {
-@@ -89,6 +94,13 @@ export function CartLineItem({
+@@ -80,6 +85,13 @@ export function CartLineItem({
              ) : (
                <h5 className="text-base">{product.title || ""}</h5>
              )}
@@ -124,7 +125,7 @@ The cart fragment already selects `requiresComponents`, so the cart line only ha
 +                className="w-fit"
 +              />
 +            )}
-             {!isDefaultVariant(selectedOptions) && (
+             {!isDefaultVariant(selectedOptions, title) && (
                <div className="space-y-0.5 text-sm text-gray-500">{title}</div>
              )}
 ```

@@ -20,6 +20,9 @@ SSR bundle: **3.5MB**.
 
 ```ts
 // vite.config.ts
+import { fileURLToPath } from "node:url";
+import type { Plugin } from "vite";
+
 const SSR_STUBBED_MODULES = new Set(["react-player"]);
 
 function ssrStubClientOnlyModules(): Plugin {

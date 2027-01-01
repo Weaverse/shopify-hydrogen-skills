@@ -17,6 +17,8 @@ export let schema = createSchema({
   settings: InspectorGroup[], // Required: editor UI configuration
   childTypes?: string[],   // Optional: allowed child component types
   presets?: object,        // Optional: default values when added to page
+  previewImage?: string,   // Optional: image URL shown in Studio's section picker
+  label?: (data) => string, // Optional: name of one instance in Studio's outline, from its settings
   limit?: number,          // Optional: max instances per parent/page
   enabled?: boolean | ((context: ComponentAvailabilityContext) => boolean),
   enabledOn?: {            // Deprecated: use enabled
@@ -26,11 +28,7 @@ export let schema = createSchema({
 });
 ```
 
-Import from either package:
-```tsx
-import { createSchema } from '@weaverse/hydrogen/react-router';   // Recommended
-import { createSchema } from '@weaverse/schema';      // Advanced
-```
+Import it from `@weaverse/hydrogen/react-router`. `@weaverse/schema` exports the same function, but it is a dependency of the SDK, not of Pilot, so import from it only in a project that lists it in its own `package.json`.
 
 ## Properties
 
@@ -130,6 +128,19 @@ presets: {
 - Property names match `name` fields in your `settings` inputs
 - `children` array creates instances of child components with optional preset data
 - Each child can have its own preset values: `{ type: 'product-card', layout: 'compact' }`
+- Keep presets and every `defaultValue` constant. A value computed when the module loads (`Date.now()`, a random id) makes Pilot's generated component manifest differ on every run, see [02-creating-components.md](02-creating-components.md#component-manifest)
+
+### `previewImage` (optional)
+
+URL of a picture of the section, shown in Studio's section picker. Leave it out when there is no such picture; never point it at an unrelated image.
+
+### `label` (optional)
+
+Names one instance in Studio's outline from its own settings, so ten "Paragraph" items can be told apart. Synchronous; when it returns nothing, Studio shows `title`:
+
+```tsx
+label: (data: { content?: string }) => data.content,
+```
 
 ### `limit` (optional)
 
@@ -186,6 +197,8 @@ enabled: ({ page, group }) =>
 ```
 
 Existing `enabledOn` schemas remain supported. If both properties are present, both rules must pass.
+
+One use of `enabledOn` has no replacement yet: a type that is listed in another component's `childTypes` appears in the top-level "Add section" picker only when its `enabledOn.groups` contains `'body'` or `'*'`. Keep that field on a component that is used both as a section and as a child.
 
 ## Complete Example
 

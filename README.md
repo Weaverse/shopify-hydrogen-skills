@@ -4,7 +4,7 @@ Agent skills for building, maintaining, and upgrading Shopify Hydrogen storefron
 
 > **Why skills, not docs?** Skills are concise, agent-optimized knowledge that your coding agent loads before working on a task — structured for LLMs, not humans. Pair them with live doc search for the best results.
 
-> **Versions.** The skills target **Hydrogen 2026.10** (`@shopify/hydrogen` 2026.10.3 as a request-handler library), React Router 7 and **`@weaverse/hydrogen` 6** (imports from `@weaverse/hydrogen/react-router`), with [Pilot](https://github.com/Weaverse/pilot) `main` as the reference implementation. Next.js storefronts (`@weaverse/hydrogen/next`) follow [Forward](https://github.com/Weaverse/forward) `main`. Classic Hydrogen (2026.4 and earlier) and `@weaverse/hydrogen` 5 appear only in the upgrade and migration guides.
+> **Versions.** The skills target **Hydrogen 2026.10** (`@shopify/hydrogen` as a request-handler library, checked with 2026.10.5), React Router 8 and 7, and **`@weaverse/hydrogen` 6** (imports from `@weaverse/hydrogen/react-router`, checked with 6.11), with [Pilot](https://github.com/Weaverse/pilot) `main` as the reference implementation. Next.js storefronts (`@weaverse/hydrogen/next`) follow [Forward](https://github.com/Weaverse/forward) `main`. Classic Hydrogen (2026.4 and earlier) and `@weaverse/hydrogen` 5 appear only in the upgrade and migration guides, and in [`weaverse-integration`](skills/weaverse-integration/references/weaverse-5.md) for projects that stay on them.
 
 > **Use them with Hydrogen's own skills.** `@shopify/hydrogen` ships version-matched skills; copy them into your storefront with `npx @shopify/hydrogen skills sync` and re-run it after every Hydrogen upgrade. These skills add the Weaverse, Pilot and Forward specifics on top.
 
@@ -166,7 +166,7 @@ All scripts are **zero-dependency** — Node.js 18+ built-ins only.
 │   │
 │   ├── hydrogen-upgrades/         # Framework version migrations
 │   │   ├── SKILL.md
-│   │   └── references/            # 2024.4.7 → … → 2026.10.3
+│   │   └── references/            # 2024.4.7 → … → 2026.10.5
 │   │
 │   ├── theme-update/              # Pilot theme updater
 │       ├── SKILL.md
@@ -174,7 +174,8 @@ All scripts are **zero-dependency** — Node.js 18+ built-ins only.
 │           └── check_pilot_updates.mjs
 │
 │   ├── weaverse-integration/      # Integrate into existing Hydrogen
-│       └── SKILL.md
+│       ├── SKILL.md
+│       └── references/            # Classic Hydrogen with Weaverse 5
 │
 │   ├── cloning-websites-to-weaverse/      # Clone sites into Weaverse
 │   │   └── SKILL.md

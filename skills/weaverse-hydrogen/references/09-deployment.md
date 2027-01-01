@@ -38,7 +38,7 @@ npm run build
 npm run deploy   # shopify hydrogen deploy --assets-dir dist/client --worker-dir dist/server
 ```
 
-`@shopify/cli` (4.4.0 or later; Pilot uses `^4.9.4`) stays a dev dependency for `deploy`, `link` and `env pull`. Older versions don't support `--assets-dir`/`--worker-dir`.
+`@shopify/cli` (4.4.0 or later; Pilot is on 5.x) stays a dev dependency for `deploy`, `link` and `env pull`. Older versions don't support `--assets-dir`/`--worker-dir`.
 
 ### Weaverse Studio Connection
 
@@ -49,7 +49,11 @@ After deploying to Oxygen:
 
 ## Other Hosts
 
-The build output is a Workers-format server (`dist/server`) plus static assets (`dist/client`), and the app reads `caches.open()` and `executionContext.waitUntil()`. Host it on Oxygen or another Workers-compatible runtime; `npm run start` (`vite preview`) is for local verification only.
+The build output is a Workers-format server (`dist/server`) plus static assets (`dist/client`), and the app reads `caches.open()` and `executionContext.waitUntil()`. Host it on Oxygen or another Workers-compatible runtime; `npm run start` is for local verification only.
+
+## Node.js
+
+Build and run locally with the versions in `package.json` → `engines` (`^22.22.0 || ^24.11.0 || ^26.0.0` in Pilot). React Router 8 needs at least Node.js 22.22, also in the deploy workflow.
 
 ## Production Checklist
 
@@ -58,6 +62,7 @@ Before deploying:
 - [ ] All environment variables are set
 - [ ] `npm run build` completes without errors
 - [ ] `npm run typecheck` passes
+- [ ] `npm run weaverse:manifest:check` passes, when the theme has that script
 - [ ] Weaverse Studio preview connection works
 - [ ] Core Web Vitals (LCP < 2.5s, CLS < 0.1, INP < 200ms)
 - [ ] SEO: meta tags, sitemap, structured data
@@ -68,7 +73,7 @@ Before deploying:
 ## Build Commands
 
 ```bash
-# Development (vite dev on port 3456)
+# Development on port 3456
 npm run dev
 
 # Development over HTTPS (needed for Customer Account login)
@@ -88,7 +93,7 @@ There is no `codegen` script in Hydrogen 2026.10: `@shopify/hydrogen/ts-plugin` 
 
 ## Content Security Policy (CSP)
 
-Hydrogen 2026.10.3 builds the policy (`createContentSecurityPolicy`); the theme only supplies extra directives, and the Weaverse SDK supplies Studio's. Pilot's `app/weaverse/csp.ts`:
+Hydrogen builds the policy (`createContentSecurityPolicy`, 2026.10.3 and later); the theme only supplies extra directives, and the Weaverse SDK supplies Studio's. Pilot's `app/weaverse/csp.ts`:
 
 ```tsx
 import type { ContentSecurityPolicyDirectives } from '@shopify/hydrogen';

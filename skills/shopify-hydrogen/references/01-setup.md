@@ -37,9 +37,9 @@ Declare them on the global `Env` interface in `env.d.ts`. In a Weaverse theme, `
 import { handleShopifyRedirects, handleShopifyRoutes } from "@shopify/hydrogen";
 import { createRequestHandler, RouterContextProvider } from "react-router";
 import * as serverBuild from "virtual:react-router/server-build";
-import { cartHandlers, createPilotCartHandlers } from "~/.server/cart";
+import { createPilotCartHandlers } from "~/.server/cart";
 import { createAppContext } from "~/.server/context";
-import { getCustomerAccountHandlers } from "~/.server/customer-account";
+import { getCartHandlers, getCustomerAccountHandlers } from "~/.server/customer-account";
 import { predictiveSearchHandlers } from "~/.server/predictive-search";
 import { routeTemplates } from "~/utils/route-templates";
 
@@ -54,6 +54,7 @@ export default {
       const requestContext = storefront.requestContext;
 
       // 2. Routes Hydrogen owns: /api/cart, predictive search, /account/login, ...
+      const cartHandlers = getCartHandlers(env);
       const shopifyRoute = handleShopifyRoutes({
         request,
         requestContext,
@@ -63,7 +64,8 @@ export default {
         handlers: [
           // App handlers that wrap a library handler go first
           createPilotCartHandlers({
-            getCustomerAccessToken: appContext.customerAccount.getAccessToken,
+            hydrogenCartHandlers: cartHandlers,
+            getCustomerAccessToken: appContext.customerAccount.getCartCustomerAccessToken,
           }),
           cartHandlers,
           predictiveSearchHandlers,
@@ -116,7 +118,7 @@ Notes:
 - `handleShopifyRoutes` decides synchronously: a `Promise<Response>` for a path a handler owns, otherwise `null`.
 - Handlers match in order. Pilot's `POST /api/cart` syncs the cart's market and customer, then delegates to `cartHandlers`, so it is listed first.
 - Hydrogen-owned paths are exact and never carry a market prefix (registered handlers also match with the prefix stripped). Pilot resolves their market from the same-origin `Referer` (and from `return_to` for `/account/login`).
-- Besides the registered handlers, `handleShopifyRoutes` answers the Storefront API proxy, `/checkout`, cart and `/buy` permalinks, the AJAX cart, `/.well-known/ucp`, `/api/mcp` and `/api/ucp/mcp`. The full list is in [05-storefront-contracts.md](05-storefront-contracts.md#routes-hydrogen-owns).
+- Besides the registered handlers, `handleShopifyRoutes` answers the Storefront API proxy, `/checkout`, cart and `/buy` permalinks, discount links (2026.10.5), the AJAX cart, `/.well-known/ucp`, `/api/mcp` and `/api/ucp/mcp`. The full list is in [05-storefront-contracts.md](05-storefront-contracts.md#routes-hydrogen-owns).
 - Pilot's real `server.ts` also rejects a `GET`/`HEAD` with a body, collapses `//` in paths, rewrites `http:` to `https:` behind a TLS-terminating proxy (`x-forwarded-proto`), makes the redirect lookup market-aware, and routes cart permalinks without a `payment` param to its own `/cart/:lines` route.
 
 ## Route Templates
@@ -172,7 +174,7 @@ declare module "react-router" {
 
 ## Locale Definition
 
-`createShopifyRequestContext` takes a module-scope `defineShopifyI18n` definition as `i18n` (2026.10.3). Passing a fixed `{ language, country, pathPrefix }` instead is deprecated.
+`createShopifyRequestContext` takes a module-scope `defineShopifyI18n` definition as `i18n` (since 2026.10.3). Passing a fixed `{ language, country, pathPrefix }` instead is deprecated.
 
 ```ts
 // app/utils/locale.ts
@@ -375,9 +377,13 @@ const customerSession = createCustomerSession({
   customerAccountApiClientId: env.PUBLIC_CUSTOMER_ACCOUNT_API_CLIENT_ID,
 });
 
+// Attaches the customer to the cart on sign-in and detaches on sign-out
+const cartHandlers = createCartServerHandlers({ fragment: CART_FRAGMENT, customerSession });
+
 // Registered in handleShopifyRoutes: /account/login|authorize|refresh|logout
 const handlers = createCustomerAccountServerHandlers({
   customerSession,
+  cartServerHandlers: cartHandlers,
   defaultPostLoginRedirectPathname: "/account",
 });
 ```
@@ -389,27 +395,40 @@ const handlers = createCustomerAccountServerHandlers({
 ## Build Configuration
 
 ```ts
-// vite.config.ts
+// vite.config.ts (React Router 8, trimmed)
 import { reactRouter } from "@react-router/dev/vite";
 import { localHttps } from "@shopify/hydrogen/vite";
 import { oxygen } from "@shopify/mini-oxygen/vite";
+import { defineConfig } from "vite";
 
-plugins: [
-  localHttps({ enabled: process.env.npm_lifecycle_event === "dev:https" }),
-  ...oxygen(), // returns an array: spread it
-  reactRouter(),
-],
-ssr: {
-  optimizeDeps: {
-    // React and React Router must be pre-bundled for the workerd SSR runtime
-    include: [
-      "react", "react/jsx-runtime", "react/jsx-dev-runtime", "react-dom",
-      "react-dom/server", "react-router", "react-router > cookie",
-      "react-router > set-cookie-parser",
-    ],
+export default defineConfig(() => ({
+  plugins: [
+    localHttps({ enabled: process.env.npm_lifecycle_event === "dev:https", port: 3456 }),
+    ...oxygen({ compatibilityDate: "2026-10-01" }), // returns an array: spread it
+    reactRouter(),
+  ],
+  environments: {
+    ssr: {
+      // The Oxygen Worker entry. Without it React Router bundles its own server
+      // build, which workerd refuses to start.
+      build: { rollupOptions: { input: "./server.ts" } },
+    },
+    // Browser-only build options, such as `manualChunks`, go under `client`
+    client: { build: {} },
   },
-},
+  ssr: {
+    optimizeDeps: {
+      // React and React Router must be pre-bundled for the workerd SSR runtime
+      include: [
+        "react", "react/jsx-runtime", "react/jsx-dev-runtime",
+        "react-dom", "react-dom/server", "react-router",
+      ],
+    },
+  },
+}));
 ```
+
+React Router 8 always uses the Vite Environment API and resolves this config once for both builds, so `isSsrBuild` can't tell them apart. `compatibilityDate` is written to `dist/server/oxygen.json`; without it MiniOxygen uses its own, possibly older, date. A theme on React Router 7 keeps its `build` options and its `ssr.optimizeDeps` entries for `react-router > cookie` and `react-router > set-cookie-parser`.
 
 ```ts
 // react-router.config.ts: no Hydrogen preset anymore
@@ -421,15 +440,12 @@ export default {
   ssr: true,
   subResourceIntegrity: false,
   future: {
-    v8_middleware: true,
-    v8_splitRouteModules: true,
-    v8_viteEnvironmentApi: false,
     unstable_optimizeDeps: true,
-    v8_passThroughRequests: true,
-    v8_trailingSlashAwareDataRequests: true,
   },
 } satisfies Config;
 ```
+
+- The `v8_*` future flags belong to React Router 7. On 8 their behavior is always on and a leftover flag in this file is an error.
 
 - `tsconfig.json`: add `{ "name": "@shopify/hydrogen/ts-plugin" }` to `compilerOptions.plugins`; no `*.generated` paths. Ignore the generated `storefront-graphql-env.d.ts` and `customer-account-graphql-env.d.ts` in `.gitignore`.
 
@@ -446,4 +462,4 @@ export default {
 }
 ```
 
-The `hydrogen` binary ships with `@shopify/hydrogen`. `@shopify/cli` stays a dev dependency for `deploy`, `link` and `env pull`.
+Pilot runs `dev` and `preview` through Vite+ (`vp dev`, `vp preview`), with the same options. The `hydrogen` binary ships with `@shopify/hydrogen`. `@shopify/cli` stays a dev dependency for `deploy`, `link` and `env pull`.

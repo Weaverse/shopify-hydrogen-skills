@@ -3,6 +3,7 @@
 
 import { gql } from "@shopify/hydrogen";
 import type {
+	WeaverseCollection,
 	WeaverseComponentLoaderArgs,
 	WeaverseComponentProps,
 } from "@weaverse/hydrogen/react-router";
@@ -10,6 +11,8 @@ import { createSchema } from "@weaverse/hydrogen/react-router";
 import type { Ref } from "react";
 // Hydrogen 2026.10 removed Image and Money; Pilot ports them as local components.
 import { Image } from "~/components/image";
+// Pilot's Link keeps the market prefix and navigates without a page load.
+import { Link } from "~/components/link";
 import { Money } from "~/components/money";
 import { CACHE_DEFAULT } from "~/utils/cache";
 import { unwrapStorefront } from "~/utils/storefront";
@@ -17,7 +20,7 @@ import { unwrapStorefront } from "~/utils/storefront";
 // --- Data Types ---
 
 type FeaturedCollectionData = {
-	collection: { handle: string };
+	collection?: WeaverseCollection; // a reference: { id, handle }
 	productsCount: number;
 	showPrice: boolean;
 };
@@ -107,9 +110,9 @@ function FeaturedCollection(props: Props) {
 			{products.length > 0 && (
 				<div className="grid grid-cols-2 md:grid-cols-4 gap-6 mt-8 max-w-7xl mx-auto">
 					{products.map((product) => (
-						<a
+						<Link
 							key={product.id}
-							href={`/products/${product.handle}`}
+							to={`/products/${product.handle}`}
 							className="group block"
 						>
 							{product.featuredImage && (
@@ -131,7 +134,7 @@ function FeaturedCollection(props: Props) {
 									className="mt-1 text-sm text-gray-600"
 								/>
 							)}
-						</a>
+						</Link>
 					))}
 				</div>
 			)}

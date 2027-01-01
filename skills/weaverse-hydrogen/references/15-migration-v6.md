@@ -7,7 +7,7 @@
 Full walkthroughs (read them, don't guess):
 
 - [Weaverse v6 & Hydrogen 2026.10 migration guide](https://docs.weaverse.io/migration-advanced/v6-migration) (`node ../../shopify-hydrogen/scripts/get_weaverse_page.mjs "migration-advanced/v6-migration"`)
-- [Hydrogen 2026.4.7 → 2026.10.2 upgrade guide](../../hydrogen-upgrades/references/upgrade-2026.4.7-to-2026.10.2.md) (Pilot's steps)
+- Hydrogen upgrade guides, in order (Pilot's steps): [2026.4.7 → 2026.10.2](../../hydrogen-upgrades/references/upgrade-2026.4.7-to-2026.10.2.md), [2026.10.2 → 2026.10.3](../../hydrogen-upgrades/references/upgrade-2026.10.2-to-2026.10.3.md), [2026.10.3 → 2026.10.5 with React Router 8](../../hydrogen-upgrades/references/upgrade-2026.10.3-to-2026.10.5.md)
 - Shopify's packaged skill: `node_modules/@shopify/hydrogen/skills/migrate-to-hydrogen-2026-10/SKILL.md`
 - Reference implementation: [Pilot](https://github.com/Weaverse/pilot) `main` ([Weaverse/pilot#209](https://github.com/Weaverse/pilot/pull/209), released as v2026.11.7)
 
@@ -17,9 +17,9 @@ Themes close to Pilot usually migrate fastest by creating a new project from the
 
 | Package | Version |
 |---|---|
-| `@shopify/hydrogen` | `^2026.10.2` |
-| `@weaverse/hydrogen` | `^6.1.0` (pins an exact `@weaverse/react`; align it if your `package.json` lists it. `@weaverse/next` is deprecated: from 6.2.0 the Next.js adapter is `@weaverse/hydrogen/next`, so drop `@weaverse/next` from `package.json`) |
-| `react-router`, `@react-router/dev` | Same 7.x version (Pilot: `7.18.5`); React Router 8 is not supported yet |
+| `@shopify/hydrogen` | 2026.10.3 or later (Pilot: `2026.10.5`) |
+| `@weaverse/hydrogen` | 6.4 or later (Pilot: `6.11.0`; pins an exact `@weaverse/react`, so align it if your `package.json` lists it. `@weaverse/next` is deprecated: from 6.2.0 the Next.js adapter is `@weaverse/hydrogen/next`, so drop `@weaverse/next` from `package.json`) |
+| `react-router`, `@react-router/dev` | The same version for both. Finish this migration on 7.x, then move to 8 (Pilot: `8.5.5`) as its own step |
 
 Classic projects that are not migrating yet should pin `@shopify/hydrogen` to `~2026.4.x` and stay on `@weaverse/hydrogen` 5.x.
 

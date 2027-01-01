@@ -1,13 +1,13 @@
-# 07 — React Router 7
+# 07 — React Router
 
-> Routes, layouts, loaders/actions, conventions, imports.
+> Routes, layouts, loaders/actions, conventions, imports. For React Router 8, with what differs on 7.
 
 ## Imports
 
-Weaverse Hydrogen themes run on React Router 7 (Pilot pins `react-router` and `@react-router/dev` to the same 7.x version; React Router 8 is not supported yet). All router imports come from `react-router`:
+Pilot runs on React Router 8 since 2026.12.8; themes made from an earlier release are still on 7. `@weaverse/hydrogen` 6.4 and later supports both, so read `react-router` in the project's `package.json` and keep it and `@react-router/dev` on the same version. All router imports come from `react-router` (the `react-router-dom` package is gone in 8):
 
 ```tsx
-// ✅ React Router 7
+// ✅ React Router 7 and 8
 import { useLoaderData, useNavigate, Link, Outlet } from 'react-router';
 import type { LoaderFunctionArgs, ActionFunctionArgs } from 'react-router';
 
@@ -16,11 +16,26 @@ import { useLoaderData } from '@remix-run/react';
 import type { LoaderFunctionArgs } from '@shopify/remix-oxygen';
 ```
 
+## React Router 7 or 8
+
+What the code of a section or route has to respect:
+
+| | React Router 8 | React Router 7 |
+| --- | --- | --- |
+| Loader result in `meta`, `matches` and `useMatches()` | `loaderData` (`data` is gone) | `loaderData`; `data` still works, deprecated |
+| `request.url` in loaders, actions and middleware | Raw: `/products/hat.data?_routes=...` on a client-side navigation | The same with `v8_passThroughRequests`, which Pilot set; otherwise already clean |
+| Clean page URL | The `url` argument, or Pilot's `getRequestUrl(request)` | Pilot's `getRequestUrl(request)` |
+| `future.v8_*` in `react-router.config.ts` | An error: the flags are always on | Keep the ones the theme sets |
+| Options for one build in `vite.config.ts` | `environments.ssr` / `environments.client` | `build`, with `isSsrBuild` |
+| Requires | Node.js 22.22, React 19.2.7, Vite 7 | Node.js 20 |
+
+Don't move a theme from 7 to 8 while doing something else; that upgrade is in the `hydrogen-upgrades` skill, `references/upgrade-2026.10.3-to-2026.10.5.md`.
+
 ## Configuration
 
 ### `react-router.config.ts`
 
-Hydrogen 2026.10 has no React Router preset. Set the values the old `hydrogenPreset()` applied (see [01-project-structure.md](01-project-structure.md#react-routerconfigts) for the full file):
+Hydrogen 2026.10 has no React Router preset, so the theme sets the values itself (see [01-project-structure.md](01-project-structure.md#react-routerconfigts)):
 
 ```tsx
 import type { Config } from '@react-router/dev/config';
@@ -29,7 +44,6 @@ export default {
   appDirectory: 'app',
   buildDirectory: 'dist',
   ssr: true,
-  future: { v8_middleware: true, v8_splitRouteModules: true /* ... */ },
 } satisfies Config;
 ```
 
@@ -99,7 +113,7 @@ export default [
 ] satisfies RouteConfig;
 ```
 
-Don't add route files for paths Hydrogen's handlers own in `server.ts`: `/api/cart`, `/api/predictive-search`, the Storefront API proxy and `/account/login|authorize|refresh|logout`. Link to the account paths with a plain `<a>`/`<form>`, not `<Link>`/`<Form>`.
+Don't add route files for paths Hydrogen's handlers own in `server.ts`: `/api/cart`, `/api/predictive-search`, the Storefront API proxy, `/checkout`, `/discount/{code}` (since 2026.10.5) and `/account/login|authorize|refresh|logout`. Link to the account paths with a plain `<a>`/`<form>`, not `<Link>`/`<Form>`.
 
 ## Route Structure with Weaverse
 
@@ -203,16 +217,34 @@ export async function loader({ context, params }: LoaderFunctionArgs) {
 
 ## Entry Server
 
-Uses `ServerRouter` and Hydrogen 2026.10.3's `createContentSecurityPolicy({ nonce: false, shop, directives })` from `@shopify/hydrogen` (no `NonceProvider`). Full file: [01-project-structure.md](01-project-structure.md#entryservertsx).
+Uses `ServerRouter` and Hydrogen's `createContentSecurityPolicy({ nonce: false, shop, directives })` from `@shopify/hydrogen` (no `NonceProvider`). Full file: [01-project-structure.md](01-project-structure.md#entryservertsx).
 
 ## Loader Patterns
 
-### Return data directly (RR7 style)
+### Return data directly
 
 ```tsx
 export async function loader({ context }: LoaderFunctionArgs) {
   let data = await context.weaverse.loadPage({ type: 'INDEX' });
-  return { weaverseData: data };  // No json() wrapper needed in RR7
+  return { weaverseData: data };  // No json() wrapper
+}
+```
+
+### Read the page's URL
+
+A loader gets the raw request. On a client-side navigation its URL ends in `.data` and carries React Router's own parameters, so a redirect, canonical link or market built from `request.url` is wrong. Pilot reads page URLs through one helper:
+
+```tsx
+import { redirect, type LoaderFunctionArgs } from 'react-router';
+import { getRequestUrl } from '~/utils/request-url';
+
+export async function loader({ request }: LoaderFunctionArgs) {
+  let url = getRequestUrl(request);
+  if (url.searchParams.has('old')) {
+    url.searchParams.delete('old');
+    throw redirect(url.toString());
+  }
+  return { canonical: url.href };
 }
 ```
 
@@ -229,13 +261,17 @@ export async function action({ request, context }: ActionFunctionArgs) {
 ### Meta
 
 ```tsx
-export function meta({ data }: { data: LoaderData }) {
+import type { MetaArgs } from 'react-router';
+
+export function meta({ loaderData }: MetaArgs<typeof loader>) {
   return [
-    { title: data.page?.title || 'My Store' },
-    { name: 'description', content: data.page?.description || '' },
+    { title: loaderData?.page?.title || 'My Store' },
+    { name: 'description', content: loaderData?.page?.description || '' },
   ];
 }
 ```
+
+`loaderData` is `undefined` when the loader failed, so read it with `?.`. Pilot's pages return a `seo` object from the loader and export `meta = ({ matches }) => seoMetaFromMatches(matches)` (`~/utils/seo`), which merges it with the root's.
 
 ## Key Hooks
 

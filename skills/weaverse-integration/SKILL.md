@@ -22,8 +22,8 @@ below fail with `MODULE_NOT_FOUND`. Add the helpers once:
 npx skills add Weaverse/shopify-hydrogen-skills --skill shopify-hydrogen
 ```
 
-This skill has no `references/` directory, so the phases below are its only
-offline guidance; the live-doc commands are optional enrichment.
+The phases below and [references/weaverse-5.md](references/weaverse-5.md) (classic
+Hydrogen) work offline; the live-doc commands are optional enrichment.
 
 ```bash
 # Always fetch latest docs before making decisions
@@ -33,9 +33,11 @@ node ../shopify-hydrogen/scripts/search_shopify_docs.mjs "handleShopifyRoutes"
 node ../shopify-hydrogen/scripts/get_weaverse_page.mjs "migration-advanced/v6-migration"
 ```
 
-This skill targets **Hydrogen 2026.10** and **`@weaverse/hydrogen` 6**. The
-reference implementation is [Pilot](https://github.com/Weaverse/pilot) `main`
-(`v2026.11.7` and later); when in doubt, read the matching Pilot file.
+This skill targets **Hydrogen 2026.10** and **`@weaverse/hydrogen` 6** on React
+Router 8 or 7. Later 2026.10.x and 6.x releases change nothing here. The phases
+were run on Shopify's own React Router template with Hydrogen 2026.10.5, React
+Router 8.5 and `@weaverse/hydrogen` 6.11. For a complete theme, read
+[Pilot](https://github.com/Weaverse/pilot) `main`.
 
 ---
 
@@ -52,19 +54,19 @@ cat package.json | grep -E '"react-router"|"@remix-run"|"@shopify/hydrogen"|"@we
 
 | What you find | Weaverse version to install |
 |---|---|
-| `@shopify/hydrogen@2026.10+` (library: `server.ts` calls `handleShopifyRoutes`) | `@weaverse/hydrogen@latest` (v6) — **this skill** |
-| `@shopify/hydrogen` 2025.5 – 2026.4 (classic: `createHydrogenContext`, React Router 7) | Upgrade to 2026.10 first (recommended), or `@weaverse/hydrogen@5` |
+| `@shopify/hydrogen` 2026.10 or later (library: the app calls `handleShopifyRoutes`) | `@weaverse/hydrogen@6`: **this skill** |
+| `@shopify/hydrogen` 2025.5 – 2026.4 (classic: `createHydrogenContext`, React Router 7) | `@weaverse/hydrogen@5`: [references/weaverse-5.md](references/weaverse-5.md) |
 | `@remix-run/react` | Migrate to React Router 7 and Hydrogen 2026.10 first, or `@weaverse/hydrogen@4` |
 
-`@weaverse/hydrogen` 6 has a peer dependency on `@shopify/hydrogen >=2026.10.0`. It does not run on classic Hydrogen. The CSP and locale steps below use `@shopify/hydrogen` 2026.10.3 APIs (`createContentSecurityPolicy`, `defineShopifyI18n`); on 2026.10.0-2, upgrade first.
+Install the major that fits, never `@latest`: `@latest` is 6, which does not run on classic Hydrogen. Current 6.x needs `@shopify/hydrogen` 2026.10.3 or later, React 19 and React Router 7 or 8. The CSP and locale steps below use 2026.10.3 APIs too (`createContentSecurityPolicy`, `defineShopifyI18n`); on 2026.10.0-2, update Hydrogen first.
 
-On Hydrogen 2026.10, sync Shopify's packaged skills into the project before you change code (`npx @shopify/hydrogen skills sync`), and read `hydrogen-request-handlers` there to see how the project wires `handleShopifyRoutes`.
+Shopify ships its own skills inside `@shopify/hydrogen` (`node_modules/@shopify/hydrogen/skills/`). Read `hydrogen-request-handlers` there to see how the project wires `handleShopifyRoutes`.
 
 **If the project is a Next.js app** (`next` in `package.json`, `proxy.ts` or `middleware.ts`), use the `weaverse-nextjs` skill instead.
 
 **If the project is on classic Hydrogen (2026.4 or earlier):**
-- Recommend upgrading to Hydrogen 2026.10 first: [`upgrade-2026.4.7-to-2026.10.2.md`](../hydrogen-upgrades/references/upgrade-2026.4.7-to-2026.10.2.md) and Shopify's packaged migration skill (`node_modules/@shopify/hydrogen/skills/migrate-to-hydrogen-2026-10/`, available once `@shopify/hydrogen@2026.10` is installed). Then integrate Weaverse 6 with this skill.
-- If the user must stay on classic Hydrogen, install `@weaverse/hydrogen@5`. **v5 only:** imports come from the root `@weaverse/hydrogen` entry, types use the `Hydrogen*` names (`HydrogenComponent`, `HydrogenComponentProps`, ...), and `WeaverseClient` is created from the spread classic context (`new WeaverseClient({ ...hydrogenContext, request, cache, themeSchema, components })`). Everything else below does not apply as written.
+- Integrate on the version the project has. [references/weaverse-5.md](references/weaverse-5.md) replaces every code block of Phases 2 to 4 below; the analysis, the conversion rules and the checklist stay the same. Never mix names from the two.
+- Moving to Hydrogen 2026.10 is a project of its own: it rewrites the request lifecycle, every query, the cart and analytics. Mention that Weaverse 6 needs it, and do it only when the user asks: [`upgrade-2026.4.7-to-2026.10.2.md`](../hydrogen-upgrades/references/upgrade-2026.4.7-to-2026.10.2.md) and Shopify's packaged migration skill (`node_modules/@shopify/hydrogen/skills/migrate-to-hydrogen-2026-10/`, available once `@shopify/hydrogen@2026.10` is installed). Then integrate Weaverse 6 with this skill.
 
 ### 1.2 Catalog the Codebase
 
@@ -75,15 +77,15 @@ Read these files and note their patterns:
 | `package.json` | Dependencies, scripts, package manager (npm/yarn/pnpm/bun) |
 | `app/root.tsx` | Layout structure, providers, global styles |
 | `app/entry.server.tsx` | CSP setup, rendering approach |
-| `server.ts` | Request lifecycle: `handleShopifyRoutes`, React Router handler, session commit, `handleShopifyRedirects` |
-| `app/.server/context.ts` (or wherever the request context is built) | Storefront client, session, customer account; where `WeaverseClient` goes |
-| `env.d.ts` | `Env` type and the `AppLoadContext` / `RouterContextProvider` augmentation |
+| `server.ts` and the `middleware` export of `app/root.tsx` | Request lifecycle: `handleShopifyRoutes`, React Router handler, session commit, `handleShopifyRedirects` |
+| The file that creates the Storefront client per request | Where `WeaverseClient` goes. Two wirings are common, see [2.4](#24-create-the-weaverseclient) |
+| `env.d.ts` | `Env` type and, if present, the `RouterContextProvider` augmentation |
 | `app/routes/**` | Route structure, loader patterns, naming convention |
 | `app/components/**` | Component patterns, props, styling approach |
 | `app/sections/**` | If sections exist — how they're structured |
 | `app/styles/**` or `tailwind.config.*` | Styling approach (Tailwind, CSS modules, styled-components, etc.) |
 | `vite.config.ts` | Build plugins, aliases |
-| `.env` or `.env.example` | Existing env vars (DO NOT read secrets) |
+| `.env.example` | Names of the existing env vars (DO NOT read `.env`) |
 | `tsconfig.json` | Path aliases, strictness settings |
 
 ### 1.3 Document Coding Conventions
@@ -131,36 +133,38 @@ Find components that are good candidates for Weaverse sections:
 
 ```bash
 # Use whatever package manager the project already uses
-# Hydrogen 2026.10+
-npm install @weaverse/hydrogen@latest
+npm install @weaverse/hydrogen@6
 ```
 
-`@weaverse/hydrogen` 6 pins an exact `@weaverse/react` version. Don't add it to `package.json`; if it is already there, align it to the version `@weaverse/hydrogen` depends on (`npm view @weaverse/hydrogen dependencies`), or two copies of `@weaverse/react` break the React context. Never install `@weaverse/next`: it is deprecated in favour of `@weaverse/hydrogen/next` (6.2.0+), and `npx @weaverse/cli@latest migrate v6` rewrites its imports.
+`@weaverse/hydrogen` 6 pins an exact `@weaverse/react` version. Don't add it to `package.json`; if it is already there, align it to the version `@weaverse/hydrogen` depends on (`npm view @weaverse/hydrogen@6 dependencies`), or two copies of `@weaverse/react` break the React context. Never install `@weaverse/next`: it is deprecated in favour of `@weaverse/hydrogen/next` (6.2.0+).
 
 Import everything from `@weaverse/hydrogen/react-router`. Never import from `@weaverse/hydrogen/internal` (Studio and CLI only).
 
 ### 2.2 Environment Variables
 
-Add to `.env`:
+Weaverse needs one variable, the project ID from the Weaverse project's settings:
 
 ```env
 WEAVERSE_PROJECT_ID="provided-by-user"
-WEAVERSE_API_KEY="provided-by-user"
 ```
 
-**Also add to `.env.example`** (without real values) and update TypeScript env types. Extend the SDK's `WeaverseEnv` (it declares the optional `WEAVERSE_*` variables and the public store values Studio reads):
+Locally it goes into `.env`, with the name (no value) in `.env.example`. **Skip this step** when the environment you work in already provides the variable, or when your instructions rule out environment files. Either way, tell the user that their own deployment needs the same variable.
+
+`WEAVERSE_API_KEY` is not part of an integration: `WeaverseClient` never reads it. It is only for server code of your own that calls the Content API.
+
+**Types.** `WeaverseClient` takes the project's `Env` as it is, unless TypeScript reports `Index signature for type 'string' is missing in type 'Env'`. Then extend the SDK's `WeaverseEnv` in `env.d.ts`:
 
 ```ts
-// env.d.ts
 import type { WeaverseEnv } from "@weaverse/hydrogen/react-router";
 
 declare global {
   interface Env extends WeaverseEnv {
     // ... the project's existing variables
-    WEAVERSE_PROJECT_ID: string;
   }
 }
 ```
+
+If `env.d.ts` has to stay untouched, pass a copy instead: `new WeaverseClient({ env: { ...env }, ... })`.
 
 ### 2.3 Create `app/weaverse/` Directory
 
@@ -177,6 +181,9 @@ export let themeSchema: WeaverseThemeSchema = {
     version: pkg.version,
     author: "Your Store Name",
     name: "Your Theme Name",
+    authorProfilePhoto: "https://example.com/logo.png",
+    documentationUrl: "https://example.com/docs",
+    supportUrl: "https://example.com/support",
   },
   settings: [
     // Start minimal — add more as you convert components
@@ -273,21 +280,29 @@ export let components: WeaverseComponent[] = [
 #### `app/weaverse/index.tsx` — WeaverseContent
 
 ```tsx
-import { WeaverseHydrogenRoot } from "@weaverse/hydrogen/react-router";
-import { GenericError } from "~/components/generic-error"; // the project's error component
+import { WeaverseHydrogenRoot, type WeaverseLoaderData } from "@weaverse/hydrogen/react-router";
 import { components } from "./components";
 
 export function WeaverseContent() {
-  return (
-    <WeaverseHydrogenRoot
-      components={components}
-      errorComponent={GenericError}
-    />
-  );
+  return <WeaverseHydrogenRoot components={components} errorComponent={LoadError} />;
+}
+
+function LoadError() {
+  return <p role="alert">This content could not be loaded.</p>;
+}
+
+// For a page nobody has built in Studio, loadPage() returns a placeholder that
+// says "Please add new section to start.". Studio's design mode needs it,
+// shoppers must not see it.
+export function hasWeaversePage(
+  weaverseData: WeaverseLoaderData | null,
+): weaverseData is WeaverseLoaderData {
+  if (!weaverseData?.page?.id) return false;
+  return !weaverseData.isFallback || !!weaverseData.configs?.requestInfo?.queries?.isDesignMode;
 }
 ```
 
-Use the project's existing error component if they have one, otherwise create a minimal `GenericError`.
+Use the project's existing error component instead of `LoadError` if they have one. `isFallback` exists from `@weaverse/hydrogen` 6.5. Pilot's `validateWeaverseData()` is the same check and throws the 404 itself.
 
 #### `app/weaverse/csp.ts` — Content Security Policy
 
@@ -299,7 +314,7 @@ import { getWeaverseStudioCspDirectives } from "@weaverse/hydrogen/react-router"
 
 // The project's own third-party sources; each array extends Hydrogen's defaults
 const THEME_DIRECTIVES = {
-  scriptSrc: ["'unsafe-inline'"], // only with a nonce-free policy, see entry.server.tsx
+  scriptSrc: ["'unsafe-inline'"], // only with a nonce-free policy, see 2.5
 } satisfies ContentSecurityPolicyDirectives;
 
 export function getCspDirectives(request: Request): ContentSecurityPolicyDirectives {
@@ -312,9 +327,41 @@ export function getCspDirectives(request: Request): ContentSecurityPolicyDirecti
 }
 ```
 
-### 2.4 Update Server Context
+### 2.4 Create the `WeaverseClient`
 
-Hydrogen 2026.10 has no `createHydrogenContext()`. The project builds its own request context (Pilot: `createAppContext()` in `app/.server/context.ts`) and `server.ts` copies it onto React Router's context. Create the `WeaverseClient` there, from the **request-scoped Storefront client** the project already builds:
+Hydrogen 2026.10 has no `createHydrogenContext()`: the project creates its own **request-scoped Storefront client**. Create one `WeaverseClient` per request right after it, and hand it to the routes the way the project hands over that Storefront client. **Don't restructure this**, follow the wiring you find:
+
+**Keys and root middleware** (Shopify's React Router template: routes read `context.get(storefrontClientContext)`). Add a key of your own:
+
+```ts
+// app/weaverse/context.ts
+import type { WeaverseClient } from "@weaverse/hydrogen/react-router";
+import { createContext } from "react-router";
+
+export const weaverseContext = createContext<WeaverseClient>();
+```
+
+Set it in the `middleware` of `app/root.tsx`, next to the Storefront client:
+
+```ts
+context.set(
+  weaverseContext,
+  new WeaverseClient({
+    storefront: storefrontClient,
+    env,
+    cache: context.get(cacheContext),
+    waitUntil: context.get(waitUntilContext),
+    request,
+    customerAccount: customerAccount?.customerAccount, // optional; passed through to section loaders
+    themeSchema,
+    components,
+  }),
+);
+```
+
+Routes then read `context.get(weaverseContext)`. Where the examples below say `context.weaverse`, write that instead.
+
+**One context object** (Pilot: `createAppContext()` builds it, `server.ts` copies it onto `RouterContextProvider`, routes read `context.storefront`). Add the client to the returned object:
 
 ```ts
 // app/.server/context.ts (or the project's equivalent)
@@ -348,9 +395,7 @@ export async function createAppContext(
 
 - Weaverse reads `storefront.locale` (`language`, `country`, `pathPrefix`) for the content locale (`@shopify/hydrogen` 2026.10.3; `storefront.i18n` is the deprecated alias). If a market's Shopify `LanguageCode` differs from the locale its translations are keyed by (for example `ZH_TW` for a Hong Kong market), pass the market as `locale: { language, country, pathPrefix }` (`@weaverse/hydrogen` 6.1+) instead of relabeling the storefront client. Pilot passes `locale: resolveRequestLocale(request)`.
 - Optional: `throwPageLoadFailures: true` makes `loadPage()` reject with a `WeaverseLoadError` on a Weaverse outage, so a route can answer 503 instead of 404.
-- `server.ts` needs no Weaverse-specific change as long as it copies the whole context object onto `RouterContextProvider` (Pilot: `Object.assign(new RouterContextProvider(), appContext)`).
-
-**Don't restructure their context creation** — just add the client to the object they already return.
+- `server.ts` needs no Weaverse-specific change: with one context object it copies the whole object (Pilot: `Object.assign(new RouterContextProvider(), appContext)`), with keys it doesn't know about Weaverse.
 
 ### 2.5 Update Root & Entry Files
 
@@ -375,13 +420,23 @@ export const Layout = withWeaverse(function RootLayout({
 });
 ```
 
-If the project has no `Layout` export, wrap the default `App` export instead (`export default withWeaverse(App)`). Add `<GlobalStyle />` inside `<head>`.
+Wrap `Layout`, not the default `App` export: wrapped around `App`, the Weaverse providers sit below the document, and theme settings and Studio's design mode don't start. Only when there is no `Layout` export and `App` renders `<html>` itself, wrap `App`. Add `<GlobalStyle />` inside `<head>`.
 
-The root loader also returns the theme settings: `weaverseTheme: await context.weaverse.loadThemeSettings()`.
+The root loader also returns the theme settings, under exactly this name: `weaverseTheme: await context.weaverse.loadThemeSettings()`. Load them in parallel with the project's own root data.
 
 #### `app/entry.server.tsx` — Add Weaverse CSP
 
-`@shopify/hydrogen` 2026.10.3 exports `createContentSecurityPolicy({ shop, nonce, directives })` again (2026.10.0-2 didn't, so some projects have a local `app/utils/csp.ts` port; replace it with Hydrogen's on 2026.10.3). Pass `getCspDirectives(request)` as `directives`. Pilot's version is nonce-free, so the document stays cacheable:
+`@shopify/hydrogen` 2026.10.3 exports `createContentSecurityPolicy({ shop, nonce, directives })` again (2026.10.0-2 didn't, so some projects have a local `app/utils/csp.ts` port; replace it with Hydrogen's on 2026.10.3).
+
+**If the project already sends a policy, keep it as it is** (nonce, enforced or report-only) and only add the Studio sources to its `directives`. Shopify's template passes none of its own, so one line does it, and `app/weaverse/csp.ts` isn't needed:
+
+```tsx
+directives: getWeaverseStudioCspDirectives(request), // from "@weaverse/hydrogen/react-router"
+```
+
+A policy with directives of its own merges both through `getCspDirectives(request)`. Leave out `'unsafe-inline'` when the policy has a nonce (`csp.nonce` passed to `ServerRouter`, `Scripts` and `ShopifyScripts`), since browsers ignore it next to a nonce.
+
+**If the project has no policy yet**, Pilot's is nonce-free, so the document stays cacheable:
 
 ```tsx
 import { createContentSecurityPolicy } from "@shopify/hydrogen";
@@ -399,10 +454,6 @@ const csp = createContentSecurityPolicy({
 // ... render, then report-only until the store is ready to enforce
 responseHeaders.set("Content-Security-Policy-Report-Only", csp.header);
 ```
-
-If the project already uses a nonce policy (`csp.nonce` passed to `ServerRouter`, `Scripts` and `ShopifyScripts`), keep it and only merge the directives; drop `'unsafe-inline'` from `THEME_DIRECTIVES` in that case, since browsers ignore it next to a nonce.
-
-Merge with their existing CSP config — don't replace it.
 
 ---
 
@@ -447,18 +498,27 @@ export default HeroBanner;
 **Converted component (after):**
 ```tsx
 // app/sections/hero-banner.tsx (or keep original path, just add schema)
-import { createSchema, type WeaverseComponentProps } from "@weaverse/hydrogen/react-router";
+import {
+  createSchema,
+  type WeaverseComponentProps,
+  type WeaverseImage,
+} from "@weaverse/hydrogen/react-router";
 
 interface HeroBannerProps extends WeaverseComponentProps {
   heading: string;
   subtitle: string;
-  backgroundImage: string;
+  backgroundImage?: WeaverseImage | string;
   alignment: "left" | "center";
 }
 
 function HeroBanner({ heading, subtitle, backgroundImage, alignment, children, ...rest }: HeroBannerProps) {
+  const imageUrl = typeof backgroundImage === "object" ? backgroundImage.url : backgroundImage;
   return (
-    <section {...rest} className="relative bg-cover bg-center" style={{ backgroundImage: `url(${backgroundImage})` }}>
+    <section
+      {...rest}
+      className="relative bg-cover bg-center"
+      style={imageUrl ? { backgroundImage: `url(${JSON.stringify(imageUrl)})` } : undefined}
+    >
       <div className={`flex flex-col ${alignment === 'center' ? 'items-center text-center' : 'items-start'}`}>
         <h1 className="text-4xl font-bold">{heading}</h1>
         <p className="text-xl mt-4">{subtitle}</p>
@@ -505,6 +565,7 @@ export let schema = createSchema({
 - Extend `WeaverseComponentProps` (adds `children`, `loaderData`, and Weaverse internals)
 - Spread `{...rest}` on root element (required for Studio interaction)
 - Render `{children}` if the component can accept nested sections
+- An `image` setting arrives as a `WeaverseImage` object (`url`, `altText`, `width`, `height`), or as a plain URL from a default value or preset. Handle both, and the empty case
 - Add `schema` export with `createSchema()`
 - Keep the exact same JSX structure and styling
 
@@ -534,33 +595,46 @@ When creating schemas for converted components:
 If the original component fetches data (e.g., a featured collection), convert the data fetching to a Weaverse loader:
 
 ```tsx
-import type { WeaverseComponentLoaderArgs } from "@weaverse/hydrogen/react-router";
-import { COLLECTION_QUERY } from "~/graphql/queries"; // a gql() document
-import { CACHE_DEFAULT } from "~/utils/cache";
-import { unwrapStorefront } from "~/utils/storefront";
+import { Cache, gql } from "@shopify/hydrogen";
+import type {
+  WeaverseCollection,
+  WeaverseComponentLoaderArgs,
+} from "@weaverse/hydrogen/react-router";
 
 type SectionData = {
-  collectionHandle: string;
+  collection?: WeaverseCollection; // a `collection` input
   count: number;
 };
 
+const COLLECTION_QUERY = gql(`
+  query SectionCollection($handle: String!, $first: Int!, $country: CountryCode, $language: LanguageCode)
+  @inContext(country: $country, language: $language) {
+    collection(handle: $handle) {
+      id
+      title
+      products(first: $first) { nodes { id title handle } }
+    }
+  }
+`);
+
 export let loader = async ({ weaverse, data }: WeaverseComponentLoaderArgs<SectionData>) => {
-  if (!data?.collectionHandle) return null;
-  return unwrapStorefront(
-    await weaverse.storefront.graphql(COLLECTION_QUERY, {
-      variables: { handle: data.collectionHandle, first: data.count ?? 8 },
-      cache: CACHE_DEFAULT,
-    }),
-  );
+  if (!data.collection) return null;
+  const result = await weaverse.storefront.graphql(COLLECTION_QUERY, {
+    variables: { handle: data.collection.handle, first: data.count ?? 8 },
+    cache: Cache.short(),
+  });
+  if (result.errors) throw new Error("The collection query failed");
+  return result.data.collection;
 };
 ```
 
 - `weaverse.storefront` is the same 2026.10 client the routes use: `graphql(doc, { variables, cache })` returns `{ data, errors }` and does not throw. There is no `query()`.
-- Pass `cache` explicitly; 2026.10 has no default cache. Use the project's strategies (Pilot: `CACHE_DEFAULT`, `CACHE_SHORT`, `CACHE_LONG`, `CACHE_NONE` in `app/utils/cache.ts`, built with `Cache` from `@shopify/hydrogen`).
-- `unwrapStorefront` is Pilot's small helper (`app/utils/storefront.ts`) that throws on `errors`; reuse the project's equivalent if it has one.
+- Pass `cache` explicitly; 2026.10 has no default cache. Use the project's strategies if it has them (Pilot: `CACHE_DEFAULT`, `CACHE_SHORT`, `CACHE_LONG`, `CACHE_NONE` in `app/utils/cache.ts`).
+- Handle `errors` the way the project does (Pilot: `unwrapStorefront()` in `app/utils/storefront.ts` throws on them).
 - Don't pass `country`/`language`; the client fills `$country`/`$language` from the request.
+- Give an input that feeds the loader `shouldRevalidate: true`, or Studio keeps showing the old data after a change.
 
-Use the project's existing `gql()` documents and fragments — don't rewrite them. If they have a `graphql/` directory with shared queries, import from there.
+Use the project's existing `gql()` documents and fragments — don't rewrite them. If they have a `graphql/` directory with shared queries, import from there. A fragment goes into the second argument: `gql(query, [PRODUCT_CARD_FRAGMENT])`.
 
 ### 3.5 Register Converted Components
 
@@ -590,23 +664,19 @@ For each route that should be Weaverse-editable:
 
 ```tsx
 // BEFORE — original route
-import { useLoaderData } from "react-router"; // or "@remix-run/react"
 import HeroBanner from "~/components/hero-banner";
 import ProductGrid from "~/components/product-grid";
+import type { Route } from "./+types/_index";
 
-export async function loader({ context, params }: LoaderFunctionArgs) {
-  const productData = await context.storefront
-    .graphql(PRODUCT_QUERY, { variables: { ... }, cache: CACHE_DEFAULT })
-    .then(unwrapStorefront);
-  return { product: productData.product };
+export async function loader({ context }: Route.LoaderArgs) {
+  return { products: await loadFeaturedProducts(context) };
 }
 
-export default function Homepage() {
-  const { product } = useLoaderData<typeof loader>();
+export default function Homepage({ loaderData }: Route.ComponentProps) {
   return (
     <div>
       <HeroBanner heading="Sale" subtitle="Big deals" />
-      <ProductGrid products={product} />
+      <ProductGrid products={loaderData.products} />
     </div>
   );
 }
@@ -614,29 +684,36 @@ export default function Homepage() {
 
 ```tsx
 // AFTER — Weaverse-enabled route
-import { WeaverseContent } from "~/weaverse";
+import HeroBanner from "~/components/hero-banner";
+import ProductGrid from "~/components/product-grid";
+import { hasWeaversePage, WeaverseContent } from "~/weaverse";
+import type { Route } from "./+types/_index";
 
-export async function loader({ context, params }: LoaderFunctionArgs) {
-  const [productData, weaverseData] = await Promise.all([
-    // Keep existing data loading
-    context.storefront
-      .graphql(PRODUCT_QUERY, { variables: { ... }, cache: CACHE_DEFAULT })
-      .then(unwrapStorefront),
-    // ADD Weaverse page loading
-    context.weaverse.loadPage({ type: "INDEX" }),
-  ]);
-
-  return {
-    product: productData.product,
-    weaverseData,
-  };
+export async function loader({ context }: Route.LoaderArgs) {
+  const weaverseData = await context.weaverse.loadPage({ type: "INDEX" });
+  if (hasWeaversePage(weaverseData)) return { weaverseData, products: null };
+  return { weaverseData: null, products: await loadFeaturedProducts(context) };
 }
 
-export default function Homepage() {
-  // Render Weaverse content — it will use the registered components
-  return <WeaverseContent />;
+export default function Homepage({ loaderData }: Route.ComponentProps) {
+  // Renders the loaded page with the registered components
+  if (loaderData.weaverseData) return <WeaverseContent />;
+
+  // Nobody has built the page in Studio yet: shoppers keep the page they know
+  return (
+    <div>
+      <HeroBanner heading="Sale" subtitle="Big deals" />
+      <ProductGrid products={loaderData.products} />
+    </div>
+  );
 }
 ```
+
+- The loader returns the page under exactly this name, `weaverseData`: `WeaverseContent` reads it from the route's data.
+- Data that a section now loads itself (3.4) leaves the route. Data that sections read from the route (the product on a product page) stays: load it with the page in one `Promise.all`.
+- Keep the route's `meta`, `headers`, wrappers such as `withStorefrontRateLimit()`, and the element around the content (`<main id="main-content">`).
+- A URL that exists only in Weaverse (the `*` catch-all) has nothing to fall back to: `if (!hasWeaversePage(weaverseData)) throw new Response(null, { status: 404 });`
+- Tell the user that a converted page changes for shoppers once it is built and published in Studio. After that, the original components in the route can go.
 
 ### 4.2 Page Types
 
@@ -691,27 +768,63 @@ If the project uses:
 
 ### 5.4 TypeScript Types
 
-Add to the project's type definitions:
-
-If the project types React Router's context from its context factory (Pilot's `env.d.ts`), adding `weaverse` to the returned object is enough:
+- With `createContext` keys, `weaverseContext` (2.4) carries the type. Nothing to add.
+- With one context object whose type comes from the factory (Pilot's `env.d.ts`: `interface RouterContextProvider extends AppContext {}`), adding `weaverse` to the returned object is enough.
+- With a context typed by hand, declare the client in a file of your own. TypeScript merges it with the project's declaration:
 
 ```ts
-// env.d.ts
-import type { AppContext } from "./app/.server/context"; // Awaited<ReturnType<typeof createAppContext>>
+// app/weaverse/types.d.ts
+import type { WeaverseClient } from "@weaverse/hydrogen/react-router";
 
 declare module "react-router" {
-  interface AppLoadContext extends AppContext {}
-  interface RouterContextProvider extends AppContext {}
+  interface RouterContextProvider {
+    weaverse: WeaverseClient;
+  }
 }
 ```
 
-Otherwise add `weaverse: import("@weaverse/hydrogen/react-router").WeaverseClient` to its `AppLoadContext` declaration.
+React Router 8 types the `context` of loaders and actions as `RouterContextProvider`. On React Router 7 without middleware it is `AppLoadContext`: declare `weaverse` there too.
 
 ---
 
-## Phase 6: Verification Checklist
+## Phase 6: Verify
 
-After integration, verify:
+### 6.1 Check the Registry with the Component Manifest
+
+`generateComponentManifest` reads every registered schema and fails on an invalid schema or on a `type` used twice, which `typecheck` and `build` let through. Run it over the whole registry before you hand over. If your environment runs this check for you, leave it to that and add no script.
+
+```js
+// scripts/component-manifest.mjs
+import { mkdir, writeFile } from "node:fs/promises";
+import { generateComponentManifest } from "@weaverse/hydrogen/manifest";
+import { createServer } from "vite";
+import packageJson from "../package.json" with { type: "json" };
+
+// Shopify's oxygen() plugin runs Vite's `ssr` environment in workerd, so
+// `ssrLoadModule` fails there. The registry gets a Node environment of its own.
+const server = await createServer({
+  appType: "custom",
+  server: { middlewareMode: true, hmr: false },
+  environments: { manifest: { resolve: { noExternal: [/^@weaverse\//] } } },
+});
+
+try {
+  const { components } = await server.environments.manifest.runner.import(
+    "/app/weaverse/components.ts",
+  );
+  const manifest = await generateComponentManifest(components, {
+    source: { name: packageJson.name, revision: `v${packageJson.version}` },
+  });
+  await mkdir(".weaverse", { recursive: true });
+  await writeFile(".weaverse/component-manifest.json", manifest.json);
+} finally {
+  await server.close();
+}
+```
+
+The `@weaverse/hydrogen/manifest` entry exists from 6.8. Pilot keeps the same check as `npm run weaverse:manifest` and `weaverse:manifest:check`, and commits the file.
+
+### 6.2 Checklist
 
 - [ ] `npm run dev` starts without errors
 - [ ] Existing routes still render correctly (visual regression check)
@@ -723,6 +836,7 @@ After integration, verify:
 - [ ] Data-fetching sections load data correctly
 - [ ] `npm run build` completes without errors
 - [ ] `npm run typecheck` reports no new errors (on 2026.10 it also runs `hydrogen gql check`)
+- [ ] The component manifest generates from the whole registry
 - [ ] Cart, checkout, and customer account flows still work
 - [ ] No console errors related to CSP
 
@@ -735,13 +849,14 @@ After integration, verify:
 | `import X from` instead of `import * as X` | Always namespace import for component registration |
 | Forgetting `{...rest}` on root element | Required for Weaverse Studio drag/drop interaction |
 | Not rendering `{children}` in container components | Required for nested sections |
-| Overriding existing CSP instead of merging | Spread Weaverse CSP into existing config |
+| Overriding existing CSP instead of merging | Append the Studio sources to the project's `directives` |
 | Rewriting component JSX "to make it better" | Preserve the exact original rendering |
 | Converting ALL components at once | Convert sections first, keep primitives as shared components |
 | Using `inspector` in schema | Use `settings` — `inspector` is deprecated |
 | Creating `app/weaverse/` outside `app/` | Must be inside the app directory |
-| Forgetting env vars in type definitions | `Env extends WeaverseEnv` |
+| `Env` lacks an index signature | `Env extends WeaverseEnv`, or pass `env: { ...env }` |
 | Importing from root `@weaverse/hydrogen` or `/internal` | Import from `@weaverse/hydrogen/react-router` |
+| `@weaverse/hydrogen@latest` on classic Hydrogen | `@weaverse/hydrogen@5`, see [references/weaverse-5.md](references/weaverse-5.md) |
 | `weaverse.storefront.query(...)` in loaders | `weaverse.storefront.graphql(doc, { variables, cache })` |
 | `new WeaverseClient({ ...hydrogenContext })` | Pass `storefront`, `env`, `cache`, `waitUntil`, `request` explicitly |
 
@@ -752,16 +867,18 @@ After integration, verify:
 | File | Action |
 |---|---|
 | `package.json` | Add `@weaverse/hydrogen` dependency |
-| `.env` | Add `WEAVERSE_PROJECT_ID`, `WEAVERSE_API_KEY` |
+| `.env`, `.env.example` | Add `WEAVERSE_PROJECT_ID`, unless the environment provides it |
 | `app/weaverse/schema.server.ts` | **CREATE** — theme schema |
 | `app/weaverse/style.tsx` | **CREATE** — global styles component |
 | `app/weaverse/components.ts` | **CREATE** — component registry |
 | `app/weaverse/index.tsx` | **CREATE** — WeaverseContent wrapper |
-| `app/weaverse/csp.ts` | **CREATE** — CSP configuration |
-| `app/.server/context.ts` (or the project's context factory) | **MODIFY** — add `WeaverseClient` to the request context |
+| `app/weaverse/csp.ts` | **CREATE** — only if the policy has directives of its own |
+| `app/weaverse/context.ts` | **CREATE** — only with `createContext` keys |
+| `app/root.tsx` middleware or the project's context factory | **MODIFY** — create the `WeaverseClient` |
 | `app/root.tsx` | **MODIFY** — wrap with `withWeaverse`, add `<GlobalStyle />` |
 | `app/entry.server.tsx` | **MODIFY** — merge Weaverse CSP |
 | `app/sections/*.tsx` | **CREATE/MODIFY** — converted components |
 | Route files | **MODIFY** — add `weaverse.loadPage()`, render `<WeaverseContent />` |
-| `env.d.ts` | **MODIFY** — `Env extends WeaverseEnv`, `weaverse` on the context type |
-| `.gitignore` | **VERIFY** — `.react-router/` is ignored (RRv7 projects) |
+| `env.d.ts` | **MODIFY** — only if `Env` lacks an index signature |
+| `scripts/component-manifest.mjs` | **CREATE** — unless your environment runs the manifest check |
+| `.gitignore` | **VERIFY** — `.react-router/` is ignored |

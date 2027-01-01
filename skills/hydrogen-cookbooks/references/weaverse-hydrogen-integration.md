@@ -5,7 +5,7 @@ alwaysApply: false
 ---
 # Overview
 
-This rule describes how to integrate "Weaverse" with a Shopify Hydrogen storefront on **Hydrogen 2026.10** (`@shopify/hydrogen` as a request-handler library) and **React Router 7**, using `@weaverse/hydrogen` 6. Below is a "recipe" that contains the steps to apply to a Hydrogen project to achieve the desired outcome. Pilot is the reference implementation: every file below exists in the [Pilot repository](https://github.com/Weaverse/pilot), so read it when in doubt.
+This rule describes how to integrate "Weaverse" with a Shopify Hydrogen storefront on **Hydrogen 2026.10** (`@shopify/hydrogen` as a request-handler library) and **React Router 8** (or 7), using `@weaverse/hydrogen` 6. Below is a "recipe" that contains the steps to apply to a Hydrogen project to achieve the desired outcome. Pilot is the reference implementation: every file below exists in the [Pilot repository](https://github.com/Weaverse/pilot), so read it when in doubt.
 The same logic can be applied to any Hydrogen 2026.10 storefront, adapting the implementation details to the specific needs/structure/conventions of the project.
 
 # AI model verification steps
@@ -65,7 +65,7 @@ In this recipe, you'll make the following changes:
 
 ## Requirements
 
-- A Hydrogen storefront on `@shopify/hydrogen` 2026.10 or later with React Router 7. On classic Hydrogen (2026.4 and earlier), stay on `@weaverse/hydrogen` 5.x or migrate first ([2026.4.7 → 2026.10.2 guide](../../hydrogen-upgrades/references/upgrade-2026.4.7-to-2026.10.2.md)).
+- A Hydrogen storefront on `@shopify/hydrogen` 2026.10.3 or later with React Router 7 or 8. On classic Hydrogen (2026.4 and earlier), stay on `@weaverse/hydrogen` 5.x or migrate first ([2026.4.7 → 2026.10.2 guide](../../hydrogen-upgrades/references/upgrade-2026.4.7-to-2026.10.2.md)).
 - A Weaverse account and project (sign up at [weaverse.io](https://weaverse.io)).
 
 ## Project Structure Overview
@@ -100,9 +100,8 @@ npm install @weaverse/hydrogen@^6
 
 ```bash
 WEAVERSE_PROJECT_ID="your-weaverse-project-id"
-# Optional
+# Optional; the default host
 WEAVERSE_HOST="https://studio.weaverse.io"
-WEAVERSE_API_KEY="your-api-key"
 ```
 
 Type them by extending the SDK's `WeaverseEnv` (Pilot: `env.d.ts`):
@@ -263,7 +262,7 @@ export async function createAppContext(
 }
 ```
 
-`createRequestStorefront` (`app/.server/storefront.ts`) wraps Hydrogen's `createStorefrontClient` with `createShopifyRequestContext`. Pilot also passes `customerAccount` and `throwPageLoadFailures: true` (a Weaverse outage becomes a retryable 503 through `throwRouteFailures` in `app/weaverse/load-failure.ts`), and, from `@weaverse/hydrogen` 6.1.0, passes the market as `locale: resolveRequestLocale(request)` so Translation Manager overrides match the market's public locale while the storefront client keeps Shopify's provider language (`ZH_TW`, not `ZH`).
+`createRequestStorefront` (`app/.server/storefront.ts`) wraps Hydrogen's `createStorefrontClient` with `createShopifyRequestContext`. Pilot also passes `customerAccount` and `throwPageLoadFailures: true` (a Weaverse outage becomes a retryable 503 through `throwRouteFailures` in `app/weaverse/load-failure.ts`), and the market as `locale: resolveRequestLocale(request)` (since `@weaverse/hydrogen` 6.1.0), so Translation Manager overrides match the market's public locale while the storefront client keeps Shopify's provider language (`ZH_TW`, not `ZH`).
 
 #### File: server.ts (excerpt)
 
@@ -388,7 +387,7 @@ Page types: `INDEX`, `PRODUCT`, `ALL_PRODUCTS`, `COLLECTION`, `COLLECTION_LIST`,
 
 ### Step 8: Allow Weaverse in the CSP
 
-`@shopify/hydrogen` 2026.10.3 builds the policy with `createContentSecurityPolicy`. `getCspDirectives(request, checkoutDomain)` in `app/weaverse/csp.ts` returns the theme's third-party directives merged with `getWeaverseStudioCspDirectives(request)` from `@weaverse/hydrogen/react-router`, which adds the Studio origin (and `'unsafe-eval'` in design mode) only inside Studio, for a trusted `weaverseHost`. Pilot's policy has no nonce, so `root.tsx` passes no nonce to `Scripts` and `ScrollRestoration` and Oxygen can cache the document.
+`createContentSecurityPolicy` from `@shopify/hydrogen` builds the policy. `getCspDirectives(request, checkoutDomain)` in `app/weaverse/csp.ts` returns the theme's third-party directives merged with `getWeaverseStudioCspDirectives(request)` from `@weaverse/hydrogen/react-router`, which adds the Studio origin (and `'unsafe-eval'` in design mode) only inside Studio, for a trusted `weaverseHost`. Pilot's policy has no nonce, so `root.tsx` passes no nonce to `Scripts` and `ScrollRestoration` and Oxygen can cache the document.
 
 #### File: app/entry.server.tsx (excerpt)
 
@@ -563,22 +562,22 @@ export const schema = createSchema({
 #### File: app/weaverse/components.ts
 
 ```diff
-@@ -10,6 +10,7 @@ import * as AllProductsToolbar from "~/sections/all-products/toolbar";
- import * as BlogPost from "~/sections/blog-post";
+@@ -13,6 +13,7 @@ import * as BlogPost from "~/sections/blog-post";
  import * as Blogs from "~/sections/blogs";
  import * as CollectionList from "~/sections/collection-list";
-+import * as CollectionSpotlight from "~/sections/collection-spotlight";
  import * as CollectionListItems from "~/sections/collection-list/collections-items";
++import * as CollectionSpotlight from "~/sections/collection-spotlight";
+ import * as CollectionBubbles from "~/sections/collection-bubbles";
+ import * as CollectionReveal from "~/sections/collection-reveal";
  import * as ColumnsWithImages from "~/sections/columns-with-images";
- import * as ColumnWithImageItem from "~/sections/columns-with-images/column";
-@@ -156,6 +157,7 @@ export const components: WeaverseComponent[] = [
-   CollectionFilters,
+@@ -189,6 +190,7 @@ export const components: WeaverseComponent[] = [
    ProductGrid,
    CollectionList,
-+  CollectionSpotlight,
    CollectionListItems,
++  CollectionSpotlight,
    SingleProduct,
    JudgemeStarsRating,
+   JudgemeReview,
 ```
 
 Then regenerate the manifest and check types:

@@ -15,8 +15,11 @@ type Input = {
   configs?: object;                   // Additional config (for select, range, toggle-group)
   condition?: (data, weaverse) => boolean;  // Conditional display (function-based, recommended)
   shouldRevalidate?: boolean;         // Re-run loader when this input changes
+  sensitive?: boolean;                // Credential or server-only value; give it no defaultValue
 };
 ```
+
+The types on this page are all there are; any other `type` fails the typecheck. There is no `article` picker: offer a `blog` picker, or a `url` or `text` input for one article.
 
 ## Conditions
 
@@ -56,6 +59,21 @@ When `true`, changing this input re-runs the component's `loader` function:
 
 **Auto-revalidating inputs** (no `shouldRevalidate` needed):
 `product`, `collection`, `blog`, `product-list`, `collection-list`
+
+## `sensitive`
+
+Mark a component setting that holds an API key, a token or another server-only value:
+
+```tsx
+{
+  type: 'text',
+  name: 'reviewsApiKey',
+  label: 'Reviews API key',
+  sensitive: true,
+}
+```
+
+The SDK then leaves its value out of the generated component manifest, presets included; the name stays visible. Give a sensitive input no `defaultValue`. Prefer an environment variable over a setting for a real secret, and never put one in the theme settings.
 
 ---
 
@@ -222,6 +240,32 @@ Color picker. Returns `string` (`#RRGGBB` or `#RRGGBBAA`).
 }
 ```
 
+### `position`
+
+Nine-way content alignment. Returns `string`: `top left`, `top center`, `top right`, `center left`, `center center`, `center right`, `bottom left`, `bottom center` or `bottom right`.
+
+```tsx
+{
+  type: 'position',
+  name: 'contentPosition',
+  label: 'Content position',
+  defaultValue: 'center center',
+}
+```
+
+### `map-autocomplete`
+
+Address field that suggests places while the merchant types. Returns `string`. Experimental.
+
+```tsx
+{
+  type: 'map-autocomplete',
+  name: 'address',
+  label: 'Business address',
+  defaultValue: 'San Francisco, CA',
+}
+```
+
 ### `datepicker`
 
 Date/time picker. Returns `number` (timestamp).
@@ -268,6 +312,7 @@ type WeaverseImage = {
   width: number;
   height: number;
   previewSrc: string;
+  focalPoint?: { x: number; y: number }; // 0 to 1 from the top-left corner, when the merchant set one
 };
 ```
 
@@ -278,6 +323,8 @@ import { Image } from '~/components/image';
 ```
 
 The `defaultValue` can also be a simple string URL.
+
+Pilot's `Image` applies `focalPoint` to cropped images. With your own `<img>`, set it as `object-position` next to `object-fit: cover`. `configs: { excludeProductFiles: true, excludeFilenamePrefixes: ['thumb_'] }` hides files from this picker; `media` in the theme schema sets the same for the whole store.
 
 ### `video`
 
@@ -307,11 +354,11 @@ type WeaverseVideo = {
 
 ## Resource Picker Inputs
 
-These inputs open Shopify resource pickers. They auto-revalidate the loader.
+These inputs open Shopify resource pickers. The value is a reference, `{ id: number, handle: string }` (`WeaverseProduct`, `WeaverseCollection`, `WeaverseBlog`, `WeaverseMetaObject`), not the resource itself: load the title, image or price in the component's `loader` by `handle`. For `metaobject`, `handle` is the definition's type.
 
 ### `product`
 
-Shopify product picker. Returns product data.
+Shopify product picker. Returns `WeaverseProduct`.
 
 ```tsx
 {
@@ -323,7 +370,7 @@ Shopify product picker. Returns product data.
 
 ### `collection`
 
-Shopify collection picker. Returns collection data.
+Shopify collection picker. Returns `WeaverseCollection`.
 
 ```tsx
 {
@@ -335,7 +382,7 @@ Shopify collection picker. Returns collection data.
 
 ### `blog`
 
-Shopify blog picker. Returns blog data.
+Shopify blog picker. Returns `WeaverseBlog`.
 
 ```tsx
 {
@@ -345,21 +392,9 @@ Shopify blog picker. Returns blog data.
 }
 ```
 
-### `article`
-
-Shopify article picker. Returns article data.
-
-```tsx
-{
-  type: 'article',
-  name: 'article',
-  label: 'Article',
-}
-```
-
 ### `metaobject`
 
-Shopify metaobject picker. Returns metaobject data.
+Shopify metaobject definition picker. Returns `WeaverseMetaObject`.
 
 ```tsx
 {
@@ -371,7 +406,7 @@ Shopify metaobject picker. Returns metaobject data.
 
 ### `product-list`
 
-Multi-product picker. Returns array of products.
+Multi-product picker. Returns `WeaverseProduct[]`.
 
 ```tsx
 {
@@ -383,7 +418,7 @@ Multi-product picker. Returns array of products.
 
 ### `collection-list`
 
-Multi-collection picker. Returns array of collections.
+Multi-collection picker. Returns `WeaverseCollection[]`.
 
 ```tsx
 {
@@ -391,6 +426,16 @@ Multi-collection picker. Returns array of collections.
   name: 'collections',
   label: 'Collections',
 }
+```
+
+---
+
+## Translation Inputs
+
+For the theme settings in `app/weaverse/schema.server.ts`, not for sections. `translation-key` edits one text of the theme's `i18n.staticContent`, `translation-image` one image URL kept there; both are stored per language. `name` is the key in that JSON, not a prop, and the theme reads it with `t()` from `useTranslation()`:
+
+```tsx
+{ type: 'translation-key', name: 'cart.title', label: 'Cart title' }
 ```
 
 ---
