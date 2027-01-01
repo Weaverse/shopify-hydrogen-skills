@@ -291,18 +291,20 @@ function LoadError() {
   return <p role="alert">This content could not be loaded.</p>;
 }
 
-// For a page nobody has built in Studio, loadPage() returns a placeholder that
-// says "Please add new section to start.". Studio's design mode needs it,
-// shoppers must not see it.
+// For a page that doesn't exist in Studio, loadPage() returns a placeholder that
+// says "Please add new section to start.". A page that exists but has no section
+// yet holds only its root item. Studio's design mode needs both, shoppers must
+// not see either.
 export function hasWeaversePage(
   weaverseData: WeaverseLoaderData | null,
 ): weaverseData is WeaverseLoaderData {
   if (!weaverseData?.page?.id) return false;
-  return !weaverseData.isFallback || !!weaverseData.configs?.requestInfo?.queries?.isDesignMode;
+  if (weaverseData.configs?.requestInfo?.queries?.isDesignMode) return true;
+  return !weaverseData.isFallback && weaverseData.page.items.length > 1;
 }
 ```
 
-Use the project's existing error component instead of `LoadError` if they have one. `isFallback` exists from `@weaverse/hydrogen` 6.5. Pilot's `validateWeaverseData()` is the same check and throws the 404 itself.
+Use the project's existing error component instead of `LoadError` if they have one. `isFallback` exists from `@weaverse/hydrogen` 6.5. Pilot's `validateWeaverseData()` is for routes with nothing to fall back to: it throws the 404 itself and lets a page without sections render empty.
 
 #### `app/weaverse/csp.ts` — Content Security Policy
 
@@ -394,6 +396,7 @@ export async function createAppContext(
 ```
 
 - Weaverse reads `storefront.locale` (`language`, `country`, `pathPrefix`) for the content locale (`@shopify/hydrogen` 2026.10.3; `storefront.i18n` is the deprecated alias). If a market's Shopify `LanguageCode` differs from the locale its translations are keyed by (for example `ZH_TW` for a Hong Kong market), pass the market as `locale: { language, country, pathPrefix }` (`@weaverse/hydrogen` 6.1+) instead of relabeling the storefront client. Pilot passes `locale: resolveRequestLocale(request)`.
+- The client reads the store the Storefront client reads. If that is Shopify's sample shop, see [2.6](#26-only-a-public-storefront-token).
 - Optional: `throwPageLoadFailures: true` makes `loadPage()` reject with a `WeaverseLoadError` on a Weaverse outage, so a route can answer 503 instead of 404.
 - `server.ts` needs no Weaverse-specific change: with one context object it copies the whole object (Pilot: `Object.assign(new RouterContextProvider(), appContext)`), with keys it doesn't know about Weaverse.
 
@@ -454,6 +457,57 @@ const csp = createContentSecurityPolicy({
 // ... render, then report-only until the store is ready to enforce
 responseHeaders.set("Content-Security-Policy-Report-Only", csp.header);
 ```
+
+### 2.6 Only a Public Storefront Token
+
+Shopify's React Router template shows Shopify's sample shop (mock.shop) as long as `PRIVATE_STOREFRONT_API_TOKEN` is not set (`shouldUseMockShop` in `app/lib/shop.ts`), even when `PUBLIC_STORE_DOMAIN` names the real store. On a developer's own computer there is often only `PUBLIC_STOREFRONT_API_TOKEN`. The pages then show products of another store, and what is picked in Studio isn't found.
+
+**Skip this step** when the private token is set, or when the project's Storefront client already takes the public one, as Pilot's does (`createRequestStorefront()` in `app/.server/storefront.ts`). Otherwise let the template use the public token when it is the only one:
+
+```ts
+// app/lib/env.ts: add to `Env`
+PUBLIC_STOREFRONT_API_TOKEN?: string;
+```
+
+```ts
+// app/lib/shop.ts
+export function shouldUseMockShop(
+  env: Pick<
+    Env,
+    | "MOCK_SHOP"
+    | "PRIVATE_STOREFRONT_API_TOKEN"
+    | "PUBLIC_STOREFRONT_API_TOKEN"
+    | "PUBLIC_STORE_DOMAIN"
+  >,
+): boolean {
+  return (
+    env.MOCK_SHOP === "1" ||
+    !(env.PRIVATE_STOREFRONT_API_TOKEN || env.PUBLIC_STOREFRONT_API_TOKEN) ||
+    isMockShopDomain(env.PUBLIC_STORE_DOMAIN)
+  );
+}
+```
+
+Add `"PUBLIC_STOREFRONT_API_TOKEN"` to the `Pick` of `resolveShopIdentity()` in the same file too. Then, in `createRequestStorefrontClient()`, between the sample shop and the private client:
+
+```ts
+// app/lib/storefront.ts
+if (!env.PRIVATE_STOREFRONT_API_TOKEN) {
+  return createStorefrontClient({
+    type: "public",
+    requestContext: createShopifyRequestContext({ request, i18n }),
+    config: {
+      storeDomain: getStoreDomain(env),
+      publicStorefrontToken: env.PUBLIC_STOREFRONT_API_TOKEN,
+      storefrontId: env.PUBLIC_STOREFRONT_ID,
+      cache,
+      waitUntil,
+    },
+  });
+}
+```
+
+With a private token nothing changes: the client stays private. Never pass the private token as `publicStorefrontToken`. `PUBLIC_STORE_DOMAIN` has to be set as well, or the template reads its example store.
 
 ---
 
@@ -675,7 +729,7 @@ export async function loader({ context }: Route.LoaderArgs) {
 export default function Homepage({ loaderData }: Route.ComponentProps) {
   return (
     <div>
-      <HeroBanner heading="Sale" subtitle="Big deals" />
+      <HeroBanner heading="Sale" subtitle="Big deals" backgroundImage="/sale.jpg" alignment="center" />
       <ProductGrid products={loaderData.products} />
     </div>
   );
@@ -702,13 +756,14 @@ export default function Homepage({ loaderData }: Route.ComponentProps) {
   // Nobody has built the page in Studio yet: shoppers keep the page they know
   return (
     <div>
-      <HeroBanner heading="Sale" subtitle="Big deals" />
+      <HeroBanner heading="Sale" subtitle="Big deals" backgroundImage="/sale.jpg" alignment="center" />
       <ProductGrid products={loaderData.products} />
     </div>
   );
 }
 ```
 
+- With a `createContext` key the loader reads `context.get(weaverseContext)`. With one context object on React Router 8, type it `LoaderFunctionArgs`, see [5.4](#54-typescript-types).
 - The loader returns the page under exactly this name, `weaverseData`: `WeaverseContent` reads it from the route's data.
 - Data that a section now loads itself (3.4) leaves the route. Data that sections read from the route (the product on a product page) stays: load it with the page in one `Promise.all`.
 - Keep the route's `meta`, `headers`, wrappers such as `withStorefrontRateLimit()`, and the element around the content (`<main id="main-content">`).
@@ -783,7 +838,7 @@ declare module "react-router" {
 }
 ```
 
-React Router 8 types the `context` of loaders and actions as `RouterContextProvider`. On React Router 7 without middleware it is `AppLoadContext`: declare `weaverse` there too.
+React Router 8 types the `context` of loaders and actions as `RouterContextProvider`. Its generated `Route.LoaderArgs` and `Route.ActionArgs` don't show properties added this way (`Property 'weaverse' does not exist`): type those loaders and actions with `LoaderFunctionArgs` and `ActionFunctionArgs` from `react-router`, as Pilot does, or read a `createContext` key. On React Router 7 without middleware it is `AppLoadContext`: declare `weaverse` there too.
 
 ---
 
@@ -804,7 +859,7 @@ import packageJson from "../package.json" with { type: "json" };
 // `ssrLoadModule` fails there. The registry gets a Node environment of its own.
 const server = await createServer({
   appType: "custom",
-  server: { middlewareMode: true, hmr: false },
+  server: { middlewareMode: true, hmr: false, ws: false },
   environments: { manifest: { resolve: { noExternal: [/^@weaverse\//] } } },
 });
 
@@ -874,6 +929,7 @@ The `@weaverse/hydrogen/manifest` entry exists from 6.8. Pilot keeps the same ch
 | `app/weaverse/index.tsx` | **CREATE** — WeaverseContent wrapper |
 | `app/weaverse/csp.ts` | **CREATE** — only if the policy has directives of its own |
 | `app/weaverse/context.ts` | **CREATE** — only with `createContext` keys |
+| `app/lib/env.ts`, `app/lib/shop.ts`, `app/lib/storefront.ts` | **MODIFY** — only in Shopify's template without a private token, see 2.6 |
 | `app/root.tsx` middleware or the project's context factory | **MODIFY** — create the `WeaverseClient` |
 | `app/root.tsx` | **MODIFY** — wrap with `withWeaverse`, add `<GlobalStyle />` |
 | `app/entry.server.tsx` | **MODIFY** — merge Weaverse CSP |

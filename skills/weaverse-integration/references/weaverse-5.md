@@ -2,7 +2,7 @@
 
 For `@shopify/hydrogen` 2025.5 to 2026.4 on React Router 7: the project calls `createHydrogenContext()` and `storefront.query()`. `@weaverse/hydrogen` 6 does not run there.
 
-This page replaces the code of Phases 2 to 4 in [SKILL.md](../SKILL.md). The analysis, the conversion rules, the page types and the checklist stay the same. It was run on Shopify's classic skeleton with Hydrogen 2026.4.7, React Router 7.16 and `@weaverse/hydrogen` 5.25.
+This page replaces the code of Phases 2 to 4 in [SKILL.md](../SKILL.md). The analysis, the conversion rules, the page types and the checklist stay the same. It was run on Shopify's classic skeleton with Hydrogen 2026.4.9, React Router 7.18 and `@weaverse/hydrogen` 5.25.
 
 ## Names
 
@@ -33,7 +33,7 @@ Current 5.x needs React 19 and brings `react`, `react-dom` and `react-router` as
 }
 ```
 
-`WEAVERSE_PROJECT_ID` works as described in 2.2 of the skill. `HydrogenEnv` in the project's `Env` is enough for the types.
+`WEAVERSE_PROJECT_ID` works as described in 2.2 of the skill. Step 2.6 doesn't apply: `createHydrogenContext()` reads `PUBLIC_STOREFRONT_API_TOKEN` itself. `HydrogenEnv` in the project's `Env` is enough for the types.
 
 ## `app/weaverse/`
 
@@ -87,15 +87,17 @@ function LoadError() {
   return <p role="alert">This content could not be loaded.</p>;
 }
 
-// For a page nobody has built in Studio, loadPage() returns a placeholder that
-// says "Please add new section to start.". Studio's design mode needs it,
-// shoppers must not see it. 5.x marks it only in the page ID.
+// For a page that doesn't exist in Studio, loadPage() returns a placeholder that
+// says "Please add new section to start."; 5.x marks it only in the page ID. A
+// page that exists but has no section yet holds only its root item. Studio's
+// design mode needs both, shoppers must not see either.
 export function hasWeaversePage(
   weaverseData: WeaverseLoaderData | null,
 ): weaverseData is WeaverseLoaderData {
-  const id = weaverseData?.page?.id;
-  if (!id) return false;
-  return !id.includes("fallback") || !!weaverseData.configs?.requestInfo?.queries?.isDesignMode;
+  const page = weaverseData?.page;
+  if (!page?.id) return false;
+  if (weaverseData?.configs?.requestInfo?.queries?.isDesignMode) return true;
+  return !page.id.includes("fallback") && page.items.length > 1;
 }
 ```
 
