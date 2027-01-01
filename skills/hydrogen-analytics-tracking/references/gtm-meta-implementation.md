@@ -386,7 +386,7 @@ export async function forwardToMetaCapi(event, env, ctx) {
     ...(env.META_TEST_EVENT_CODE && { test_event_code: env.META_TEST_EVENT_CODE }),
   };
 
-  const url = new URL(`https://graph.facebook.com/v23.0/${env.META_PIXEL_ID}/events`);
+  const url = new URL(`https://graph.facebook.com/v27.0/${env.META_PIXEL_ID}/events`);
   url.searchParams.set("access_token", env.META_CAPI_ACCESS_TOKEN);
 
   const res = await fetch(url, {
@@ -396,7 +396,9 @@ export async function forwardToMetaCapi(event, env, ctx) {
   });
 
   if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
+    const err = (await res.json().catch(() => ({}))) as {
+      error?: { code?: number; message?: string };
+    };
     return {
       forwarder: "meta_capi",
       ok: false,
@@ -410,14 +412,14 @@ export async function forwardToMetaCapi(event, env, ctx) {
 ### Meta CAPI custom_data mapping (GA4 → Meta)
 
 ```ts
-function mapCustomData(ga4) {
-  const out = {};
+function mapCustomData(ga4: Record<string, any>) {
+  const out: Record<string, unknown> = {};
   if (ga4.currency) out.currency = ga4.currency;
   if (ga4.value !== undefined) out.value = Number(ga4.value);
   if (ga4.transaction_id) out.order_id = ga4.transaction_id;
   if (ga4.search_term) out.search_string = ga4.search_term;
 
-  const items = Array.isArray(ga4.items) ? ga4.items : [];
+  const items: any[] = Array.isArray(ga4.items) ? ga4.items : [];
   const contents = items
     .map((item) => {
       const id = item.item_id ?? item.id;

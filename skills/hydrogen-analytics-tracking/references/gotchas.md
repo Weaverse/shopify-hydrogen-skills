@@ -48,7 +48,7 @@ Real bugs encountered in production. Read this first when something isn't workin
 **Cause:** the product view tracker is conditionally rendered (classic Hydrogen: `<Analytics.ProductView>`; on 2026.10 the same bug happens with a route tracker that publishes `PRODUCT_VIEWED`):
 
 ```tsx
-{selectedVariant && <ProductView products={[...]} />}
+{selectedVariant && <ProductView product={product} products={[...]} />}
 ```
 
 For combined listings (or any product where the variant resolves after hydration), `selectedVariant` is `null` on first render. The tracker never mounts and `PRODUCT_VIEWED` isn't published. A tracker that publishes only when `products.length > 0` has the same failure if it builds an empty list.
@@ -59,6 +59,7 @@ For combined listings (or any product where the variant resolves after hydration
 const variant = selectedVariant ?? product.selectedOrFirstAvailableVariant;
 
 <ProductView
+  product={product}
   products={[{
     id: product.id,
     title: product.title,

@@ -269,7 +269,7 @@ Access a component instance: the current one without an argument, another one by
 import { useItemInstance } from '@weaverse/hydrogen/react-router';
 
 function ResetFilters() {
-  let filters = useItemInstance({ type: 'collection-filters' });
+  let filters = useItemInstance({ type: 'mc--filters' });
   if (!filters) return null;
 
   return (

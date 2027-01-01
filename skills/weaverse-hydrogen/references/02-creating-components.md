@@ -94,6 +94,16 @@ function MySection({ title }: Props) {
 }
 ```
 
+Spreading everything also puts leftover settings into the HTML. Pilot `main` has a helper that keeps only what Studio and the page need (`ref`, `data-wv-*`, `id`, `aria-*`). Use it on a plain root element when the project has `app/utils/element-attributes.ts`; `<Section {...rest}>` does the same by itself:
+
+```tsx
+import { elementAttributes } from '~/utils/element-attributes';
+
+function MySection({ title, ...rest }: Props) {
+  return <section {...elementAttributes(rest)}><h2>{title}</h2></section>;
+}
+```
+
 ### 2. Render `{children}` if Using `childTypes`
 
 If your schema defines `childTypes`, you **must** render `{children}` in your component:

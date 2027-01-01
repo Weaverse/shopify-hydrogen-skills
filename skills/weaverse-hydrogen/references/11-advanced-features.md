@@ -274,19 +274,20 @@ export let loader = async ({ weaverse, data }: WeaverseComponentLoaderArgs) => {
 
 ### Google GTM
 
-Add to your root layout:
+Pilot reads the container ID from `PUBLIC_GOOGLE_GTM_ID`, returns it from the root loader and accepts only `GTM-XXXXXXX` (`app/components/root/custom-analytics.tsx`). In a theme without that, add to your root layout:
 
 ```tsx
 function Layout({ children }: { children: React.ReactNode }) {
-  let { publicGoogleGtmId } = useThemeSettings();
+  // root loader: googleGtmID: env.PUBLIC_GOOGLE_GTM_ID
+  let googleGtmID = useRouteLoaderData<typeof loader>('root')?.googleGtmID;
 
   return (
     <html>
       <head>
-        {publicGoogleGtmId && (
+        {googleGtmID && (
           <script
             dangerouslySetInnerHTML={{
-              __html: `(function(w,d,s,l,i){...})(window,document,'script','dataLayer','${publicGoogleGtmId}');`,
+              __html: `(function(w,d,s,l,i){...})(window,document,'script','dataLayer','${googleGtmID}');`,
             }}
           />
         )}
@@ -299,14 +300,13 @@ function Layout({ children }: { children: React.ReactNode }) {
 
 ### Shopify Inbox
 
-Add the Shopify Inbox chat widget via theme settings and include it in your layout.
+Hydrogen 2026.10 loads the chat itself, with no shop ID: turn on `inbox` on the `ShopifyScripts` the root layout already renders, and render Shopify's element in the body.
 
 ```tsx
-// In theme schema (schema.server.ts)
-{
-  type: 'text',
-  name: 'shopifyInboxShopId',
-  label: 'Shopify Inbox Shop ID',
-  helpText: 'Found in Shopify admin → Inbox → Settings',
-}
+// app/root.tsx
+<ShopifyScripts {...scripts} inbox={Boolean(settings.shopifyChatEnabled)} />
+// in <body>
+{settings.shopifyChatEnabled ? <shopify-chat suppressHydrationWarning /> : null}
 ```
+
+Pilot `main` has this built in (theme settings → **Shopify chat (Inbox)** → **Enable Shopify chat**, `app/components/shopify-inbox.tsx`); releases up to 2026.12.29 don't yet. The store needs the Shopify Inbox app with its agent turned on, and the chat works only on the live store, not in Studio's preview. See [Shopify Inbox](https://weaverse.io/docs/hydrogen-integrations/shopify-inbox).

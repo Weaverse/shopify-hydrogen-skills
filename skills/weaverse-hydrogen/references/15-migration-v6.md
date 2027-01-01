@@ -21,7 +21,7 @@ Themes close to Pilot usually migrate fastest by creating a new project from the
 | `@weaverse/hydrogen` | 6.4 or later (Pilot: `6.11.0`; pins an exact `@weaverse/react`, so align it if your `package.json` lists it. `@weaverse/next` is deprecated: from 6.2.0 the Next.js adapter is `@weaverse/hydrogen/next`, so drop `@weaverse/next` from `package.json`) |
 | `react-router`, `@react-router/dev` | The same version for both. Finish this migration on 7.x, then move to 8 (Pilot: `8.5.5`) as its own step |
 
-Classic projects that are not migrating yet should pin `@shopify/hydrogen` to `~2026.4.x` and stay on `@weaverse/hydrogen` 5.x.
+Classic projects that are not migrating yet should pin `@shopify/hydrogen` to `~2026.4.9` and stay on `@weaverse/hydrogen` 5.x.
 
 ## 1. Run the codemod
 

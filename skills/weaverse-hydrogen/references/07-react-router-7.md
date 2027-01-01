@@ -52,7 +52,7 @@ export default {
 ```jsonc
 // tsconfig.json (trimmed from Pilot)
 {
-  "include": ["./**/*.d.ts", "./**/*.ts", "./**/*.tsx", ".react-router/types/**/*"],
+  "include": ["./**/*.d.ts", "./**/*.ts", "./**/*.tsx", "**/.server/**/*", ".react-router/types/**/*"],
   "compilerOptions": {
     "rootDirs": [".", "./.react-router/types"],
     "types": ["@shopify/oxygen-workers-types", "node", "react-router", "vite/client"],
@@ -61,6 +61,8 @@ export default {
   }
 }
 ```
+
+Keep `"**/.server/**/*"`: the other patterns skip folders that start with a dot, and Vite+ 1.11.1 then can't resolve `~/` imports in `app/.server/`.
 
 ### `.gitignore`
 
