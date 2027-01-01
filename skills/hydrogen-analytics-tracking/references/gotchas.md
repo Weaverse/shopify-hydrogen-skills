@@ -72,7 +72,7 @@ const variant = selectedVariant ?? product.selectedOrFirstAvailableVariant;
 />
 ```
 
-`ProductView` here is Pilot's tracker from `app/components/root/analytics-views.tsx`, which calls `window.Shopify.analytics.publish(AnalyticsEvent.PRODUCT_VIEWED, { products })` once per URL.
+`ProductView` here is Pilot's tracker from `app/components/root/analytics-views.tsx`, which calls `window.Shopify.analytics.publish(AnalyticsEvent.PRODUCT_VIEWED, { products })` once per product, not again for another variant.
 
 ## "GTM Container Diagnostics: Unsupported tag implementation detected on Shopify"
 
