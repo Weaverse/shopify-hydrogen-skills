@@ -2,11 +2,11 @@
 
 This upgrade spans **12 releases**: 2026.1.1 → 2026.1.2 → 2026.1.3 → 2026.1.4 → 2026.4.0 → 2026.4.1 → 2026.4.2 → 2026.4.3 → 2026.4.4 → 2026.4.5 → 2026.4.6 → 2026.4.7.
 
-`2026.4.7` (published 2026-10-02) is the last classic Hydrogen release, and the last one `@weaverse/hydrogen` 5.x supports. To continue to Hydrogen 2026.10 and `@weaverse/hydrogen` 6, follow [2026.4.7 → 2026.10.2](./upgrade-2026.4.7-to-2026.10.2.md) next.
+Classic Hydrogen has had two small releases since, `2026.4.8` and `2026.4.9` (published 2026-11-26, the latest): see [After 2026.4.7](#after-202647-202648-and-202649). `@weaverse/hydrogen` 5.x runs on all of them. To continue to Hydrogen 2026.10 and `@weaverse/hydrogen` 6, follow [2026.4.7 → 2026.10.2](./upgrade-2026.4.7-to-2026.10.2.md) next.
 
 > Every change below is backed by the official
-> [`@shopify/hydrogen` changelog](https://github.com/Shopify/hydrogen/blob/main/packages/hydrogen/CHANGELOG.md)
-> and [skeleton changelog](https://github.com/Shopify/hydrogen/blob/main/templates/skeleton/CHANGELOG.md)
+> [`@shopify/hydrogen` changelog](https://github.com/Shopify/hydrogen/blob/2026-04/packages/hydrogen/CHANGELOG.md)
+> and [skeleton changelog](https://github.com/Shopify/hydrogen/blob/2026-04/templates/skeleton/CHANGELOG.md)
 > plus the packages' published `package.json`/peer dependencies. Do not invent extra breaking changes.
 
 ----
@@ -157,15 +157,47 @@ npm run dev              # add a product to cart, log in via customer account,
 
 Also verify in the built app that `/api/2026-04/graphql.json` (same-origin Storefront API proxy) responds — consent and analytics depend on it (2026.4.6).
 
+### After 2026.4.7: 2026.4.8 and 2026.4.9
+
+Two patch releases for projects that stay on classic Hydrogen. Do them after the steps above, or on their own from 2026.4.7. Shopify's notes: [2026.4.8](https://github.com/Shopify/hydrogen/releases/tag/%40shopify/hydrogen%402026.4.8), [2026.4.9](https://github.com/Shopify/hydrogen/releases/tag/%40shopify/hydrogen%402026.4.9).
+
+**React Router moves with Hydrogen.** 2026.4.9 accepts only `~7.18.5` (2026.4.8 still `~7.16.0`), so change all of these in one install:
+
+```diff
+// dependencies
+- "@shopify/hydrogen": "2026.4.7",
++ "@shopify/hydrogen": "2026.4.9",
+- "react-router": "7.16.0",
++ "react-router": "7.18.8",
+- "react-router-dom": "7.16.0",
++ "react-router-dom": "7.18.8",
+
+// devDependencies
+- "@react-router/dev": "7.16.0",
++ "@react-router/dev": "7.18.8",
+- "@react-router/fs-routes": "7.16.0",
++ "@react-router/fs-routes": "7.18.8",
+```
+
+Shopify's skeleton (`skeleton@2026.4.10`) pins 7.18.6; any later 7.18 patch works. Not React Router 8: that needs Hydrogen 2026.10.
+
+**Check these in your own code:**
+
+- **Redirect targets (2026.4.9).** `storefrontRedirect` and `customerAccount.login()` accept `return_to` and `redirect` only when they resolve to a path on your own origin. A value without a leading `/` or a scheme is ignored: write `/account/login?return_to=/account/orders`, not `return_to=account/orders`. `customerAccount.authorize()` checks the saved target again and falls back to `defaultRedirectPath`.
+- **Dev tools (2026.4.8).** GraphiQL and the Subrequest Profiler of `hydrogen dev` answer only the machine the server runs on. From another device, for example with `--host`, they return 404. Storefront routes don't change.
+- **Rich text (2026.4.9).** The default `RichText` components render a link with an unsupported protocol or a malformed URL as plain text.
+
+Without any change of yours, `loadScript` sets `integrity` before the browser fetches the script (2026.4.8), and `/graphiql` is no longer blank (2026.4.9).
+
 ### Upgrade tool
 
 Prefer the official CLI to hand-editing:
 
 ```bash
-npx shopify hydrogen upgrade --version 2026.4.7
+npx shopify hydrogen upgrade --version 2026.4.3
 ```
 
-Pin `--version` so the run matches this guide — without it the command targets the latest release, which may be newer than what is documented here. It bumps and installs the required dependencies automatically, then generates a Markdown file listing the required source changes — it does **not** edit your source files. Apply Steps 2–5 yourself (the generated file is a good checklist and can be fed to your agent); without the Step 2 proxy migration, consent and analytics stay off after deploy.
+On 1 January 2027 the tool's release list ends at 2026.4.3, so it can't target 2026.4.7 or later. Run it up to there, then set the versions of this guide in `package.json` and install. The tool bumps and installs the required dependencies automatically, then generates a Markdown file listing the required source changes — it does **not** edit your source files. Apply Steps 2–5 yourself (the generated file is a good checklist and can be fed to your agent); without the Step 2 proxy migration, consent and analytics stay off after deploy.
 
 ### Rollback
 
